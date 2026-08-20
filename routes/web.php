@@ -116,6 +116,11 @@ Route::middleware(['auth:client', 'client.banned'])->group(function () {
 
         Route::get('/scanner/chain', [MarketDataController::class, 'fetchChain']);
         Route::get('/scanner/vwap', [MarketDataController::class, 'fetchVwap']);
+
+        Route::get('/scanner/spy-snapshot', [MarketDataController::class, 'fetchSpySnapshot']);
+        Route::get('/scanner/spy-prev', [MarketDataController::class, 'fetchSpyPrev']);
+        Route::get('/scanner/spy-chain', [MarketDataController::class, 'fetchSpyChain']);
+        Route::get('/scanner/spy-candles', [MarketDataController::class, 'fetchSpyCandles']);
     });
 });
 
