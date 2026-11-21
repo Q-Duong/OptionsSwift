@@ -78,7 +78,9 @@
                     Already have an account? <a href="{{ route('login') }}">Log in</a>
                 </div>
                 <div class="os-auth-legal">
-                    By creating an account, you agree to our <a href="{{ route('terms') }}" target="_blank">Terms &amp; Conditions</a>.
+                    By creating an account, you agree to our <a href="{{ route('terms') }}" target="_blank">Terms</a>,
+                    <a href="{{ route('privacy') }}" target="_blank">Privacy Policy</a> and
+                    <a href="{{ route('refund') }}" target="_blank">Refund Policy</a>.
                 </div>
             </div>
         </div>

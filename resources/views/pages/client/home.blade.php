@@ -190,7 +190,7 @@
                             </button>
                         </form>
                     @endguest
-                    <p class="trial-note">Card required · {{ $trialDays }} days free, then {{ $monthlyPrice }}/month · Cancel anytime before the trial ends and you won't be charged.</p>
+                    <p class="trial-note">Card required · {{ $trialDays }} days free, then {{ $monthlyPrice }}/month · Cancel anytime before the trial ends and you won't be charged. <a class="os-link" href="{{ route('refund') }}">Refund policy</a></p>
                 </div>
             @endif
 

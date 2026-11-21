@@ -69,7 +69,8 @@
                     Don't have an account? <a href="{{ route('register', ['trial' => 'true']) }}">Start free trial</a>
                 </div>
                 <div class="os-auth-legal">
-                    By logging in, you agree to our <a href="{{ route('terms') }}" target="_blank">Terms &amp; Conditions</a>.
+                    By logging in, you agree to our <a href="{{ route('terms') }}" target="_blank">Terms</a> and
+                    <a href="{{ route('privacy') }}" target="_blank">Privacy Policy</a>.
                 </div>
             </div>
         </div>

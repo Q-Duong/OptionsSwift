@@ -15,6 +15,8 @@ class SeoController extends Controller
         'register' => ['priority' => '0.7', 'changefreq' => 'monthly'],
         'contact' => ['priority' => '0.5', 'changefreq' => 'yearly'],
         'terms' => ['priority' => '0.3', 'changefreq' => 'yearly'],
+        'privacy' => ['priority' => '0.3', 'changefreq' => 'yearly'],
+        'refund' => ['priority' => '0.3', 'changefreq' => 'yearly'],
     ];
 
     public function robots()

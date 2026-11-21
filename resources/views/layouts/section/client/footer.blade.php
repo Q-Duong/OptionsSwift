@@ -23,6 +23,8 @@
                 <h4>Legal</h4>
                 <ul>
                     <li><a href="{{ route('terms') }}" class="{{ request()->routeIs('terms') ? 'active' : '' }}">Terms &amp; Conditions</a></li>
+                    <li><a href="{{ route('privacy') }}" class="{{ request()->routeIs('privacy') ? 'active' : '' }}">Privacy Policy</a></li>
+                    <li><a href="{{ route('refund') }}" class="{{ request()->routeIs('refund') ? 'active' : '' }}">Refund &amp; Cancellation</a></li>
                 </ul>
             </div>
         </div>

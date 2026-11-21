@@ -51,6 +51,9 @@ Route::get('/contact', function () {
     return view('pages.client.contact');
 })->name('contact');
 
+Route::view('/privacy', 'pages.client.privacy')->name('privacy');
+Route::view('/refund-policy', 'pages.client.refund')->name('refund');
+
 // 1.1 Khách vãng lai (Guest)
 Route::middleware('guest:client')->group(function () {
     Route::get('/login', [ClientAuthController::class, 'showLoginForm'])->name('login');

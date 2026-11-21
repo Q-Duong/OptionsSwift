@@ -18,6 +18,7 @@ Quy tắc làm việc cho Claude trong dự án này. Đọc file này trước 
 - Class đều có tiền tố `os-` (`os-btn`, `os-card`, `os-badge`, `os-alert`, `os-input`, `os-plan-row`...). Dùng lại component có sẵn trước khi tạo mới.
 - Partial dùng chung: `layouts/section/client/header` (nav công khai), `dashboard_header` (appbar đã đăng nhập), `footer`, `terminal_preview` (biểu đồ MINH HOẠ, không phải dữ liệu thật), `auth_aside`, `retention_modal`.
 - JS: `home.js` (nạp mọi trang: menu mobile, spinner nút gói) và `main.js` (dropdown user, huỷ / resume gói, resend email). Giữ nguyên các id mà 2 file này dùng (`formLogin`, `btnLogin`, `formRegister`, `profileDropdown`, `userMenuBtn`, `userDropdownMenu`, `retentionModal`, `btnTriggerCancel`, `btnKeepPlan`, `btnConfirmCancel`, `formCancelSubscription`, `formResumeSubscription`, `btnResumeSubscription`, `formResendEmail`, `formResendVerify`...).
+- Trang pháp lý: `/terms`, `/privacy`, `/refund-policy` (footer + sitemap). Đổi luật dùng thử / hoàn tiền / giá thì sửa cả `refund.blade.php`.
 - Không hiển thị số liệu thị trường bịa ra (giá, % tăng giảm...) trên trang marketing.
 - Sản phẩm: terminal phân tích quyền chọn (options) bán theo gói thuê bao Stripe (Laravel Cashier). Nội dung terminal nằm ở **server ngoài do người khác quản lý**, không nằm trong repo này.
 
@@ -78,7 +79,9 @@ Quy tắc làm việc cho Claude trong dự án này. Đọc file này trước 
 - Xóa cache: `php artisan optimize:clear`, hoặc mở `/clear-cache`, `/clear/cache`, `/clear/route` (**chỉ admin đã đăng nhập** `/admin/login`).
 - Chạy local: `PHP_CLI_SERVER_WORKERS=8 php artisan serve --no-reload`. **Bắt buộc `--no-reload`**: không có cờ này, mỗi lần sửa `.env` artisan khởi động lại server nhưng bỏ lại 8 worker cũ giữ cổng 8000 → nhiều server chồng nhau, trang lúc treo lúc không. Sửa `.env` xong **bắt buộc** Ctrl+C và chạy lại (worker giữ giá trị `.env` cũ, kể cả `VERSION_RESOURCE`).
 - Format PHP: `./vendor/bin/pint` (chỉ chạy trên file mình sửa).
-- Test: `php artisan test` (hiện chỉ có ExampleTest).
+- **Test**: `php artisan test` — 36 test offline (đăng nhập, chặn lách gói, checkout, webhook, quên mật khẩu, tài khoản, SEO, token terminal), chạy trên **SQLite in-memory** (phpunit.xml), không bao giờ đụng DB thật. `tests/TestCase.php` có `makeClient()`, `giveSubscription()`, `useFakePrices()`.
+- Test với Stripe Sandbox: `RUN_STRIPE_TESTS=1 php artisan test --group=stripe` (nâng / hạ / huỷ / resume / chuyển giá cũ; chỉ chạy với `sk_test_`, tự xoá khách trên Stripe).
+- **Sửa phần thanh toán / đăng nhập thì chạy lại cả 2 lệnh trên trước khi commit.**
 
 ## Lưu ý khi làm
 - Sửa tối thiểu, đúng phạm vi yêu cầu; giữ style code xung quanh.

@@ -251,7 +251,7 @@
                 @endif
 
                 <p class="text-muted" style="font-size:13px; margin-top:28px;">
-                    Payments are processed securely by Stripe. Prices in USD. Need help? <a class="os-link" href="{{ route('contact') }}">Contact support</a>.
+                    Payments are processed securely by Stripe. Prices in USD. See our <a class="os-link" href="{{ route('refund') }}">Refund &amp; Cancellation Policy</a>. Need help? <a class="os-link" href="{{ route('contact') }}">Contact support</a>.
                 </p>
             @endif
         </div>
