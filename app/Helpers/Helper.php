@@ -86,3 +86,46 @@ if (!function_exists('getFolderForDestroyFile')) {
         return $folderFormat[0] . '/' . $folderFormat[1];
     }
 }
+
+// ===================== NGÔN NGỮ (EN / VI) =====================
+
+if (!function_exists('is_vi')) {
+    function is_vi(): bool
+    {
+        return app()->getLocale() === 'vi';
+    }
+}
+
+if (!function_exists('lroute')) {
+    /** route() theo ngôn ngữ hiện tại: trang công khai có bản /vi thì trả về bản /vi */
+    function lroute(string $name, array $params = []): string
+    {
+        return (is_vi() && \Illuminate\Support\Facades\Route::has('vi.' . $name))
+            ? route('vi.' . $name, $params)
+            : route($name, $params);
+    }
+}
+
+if (!function_exists('locale_switch_url')) {
+    /** Link cho nút chuyển ngôn ngữ: giữ nguyên trang hiện tại, thêm ?lang= (middleware SetLocale xử lý) */
+    function locale_switch_url(string $locale): string
+    {
+        $query = array_merge(request()->query(), ['lang' => $locale]);
+
+        return url()->current() . '?' . http_build_query($query);
+    }
+}
+
+if (!function_exists('fmt_date')) {
+    /** Ngày theo ngôn ngữ: EN "Dec 05, 2026" — VI "05/12/2026" */
+    function fmt_date($date): string
+    {
+        if (!$date) {
+            return '';
+        }
+        $date = $date instanceof \Carbon\CarbonInterface ? $date : \Carbon\Carbon::parse($date);
+
+        return is_vi() ? $date->format('d/m/Y') : $date->format('M d, Y');
+    }
+}
+

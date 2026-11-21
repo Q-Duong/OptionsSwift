@@ -36,7 +36,7 @@ class CheckClientApproval
         // Đang dùng thử / Đang trả phí / Đã hủy nhưng còn Grace Period
         if (!$user->subscribed('default')) {
             return redirect()->route('client.pricing')
-                ->with('warning', 'Your access has expired or no active subscription found. Please choose a plan to continue.');
+                ->with('warning', __('Your access has expired or no active subscription found. Please choose a plan to continue.'));
         }
 
         return $next($request);

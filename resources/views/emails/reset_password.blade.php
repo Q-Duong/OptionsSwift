@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reset Your Password - PhoHoaViet</title>
+    <title>{{ __('Reset Your Password') }} - PhoHoaViet</title>
 </head>
 <body style="margin: 0; padding: 0; width: 100% !important; background-color: #0b0c0d; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
     
@@ -32,7 +32,7 @@
                                 <tr>
                                     <td align="left" style="padding-bottom: 20px;">
                                         <h1 style="color: #ffffff; font-size: 22px; font-weight: 700; margin: 0; line-height: 1.3;">
-                                            Reset your password
+                                            {{ __('Reset your password') }}
                                         </h1>
                                     </td>
                                 </tr>
@@ -41,12 +41,12 @@
                             <table width="100%" cellpadding="0" cellspacing="0" border="0">
                                 <tr>
                                     <td align="left" style="padding-bottom: 15px; color: #a0aab2; font-size: 15px; line-height: 1.6;">
-                                        Hi <strong style="color: #ffffff;">{{ $user->name }}</strong>,
+                                        {{ __('Hi') }} <strong style="color: #ffffff;">{{ $user->name }}</strong>,
                                     </td>
                                 </tr>
                                 <tr>
                                     <td align="left" style="padding-bottom: 35px; color: #a0aab2; font-size: 15px; line-height: 1.6;">
-                                        We received a request to reset the password for your PhoHoaViet account. Click the button below to choose a new password.
+                                        {{ __('We received a request to reset the password for your PhoHoaViet account. Click the button below to choose a new password.') }}
                                     </td>
                                 </tr>
                             </table>
@@ -58,7 +58,7 @@
                                             <tr>
                                                 <td align="center" bgcolor="#00ff66" style="border-radius: 8px;">
                                                     <a href="{{ $resetUrl }}" target="_blank" style="display: inline-block; padding: 15px 35px; color: #000000; font-size: 15px; font-weight: 900; text-decoration: none; text-transform: uppercase; letter-spacing: 0.5px; border-radius: 8px;">
-                                                        Reset Password
+                                                        {{ __('Reset Password') }}
                                                     </a>
                                                 </td>
                                             </tr>
@@ -71,10 +71,10 @@
                                 <tr>
                                     <td align="left" style="padding-top: 25px; border-top: 1px solid #1f2226;">
                                         <p style="color: #666e75; font-size: 12px; margin: 0 0 10px 0; line-height: 1.5;">
-                                            This link will expire in {{ $expireMinutes }} minutes. If you did not request a password reset, you can safely ignore this email — your password will not change.
+                                            {{ __('This link will expire in :minutes minutes. If you did not request a password reset, you can safely ignore this email — your password will not change.', ['minutes' => $expireMinutes]) }}
                                         </p>
                                         <p style="color: #444a50; font-size: 12px; font-weight: bold; margin: 15px 0 0 0; line-height: 1.5;">
-                                            © {{ date('Y') }} PhoHoaViet. All rights reserved.
+                                            © {{ date('Y') }} PhoHoaViet. {{ __('All rights reserved.') }}
                                         </p>
                                     </td>
                                 </tr>

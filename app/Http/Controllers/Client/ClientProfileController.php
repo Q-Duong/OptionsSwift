@@ -62,7 +62,7 @@ class ClientProfileController extends Controller
             }
         }
 
-        return redirect()->route('client.profile')->with('success', 'Your name has been updated.');
+        return redirect()->route('client.profile')->with('success', __('Your name has been updated.'));
     }
 
     // Đổi mật khẩu khi đang đăng nhập (phải nhập đúng mật khẩu hiện tại)
@@ -75,11 +75,11 @@ class ClientProfileController extends Controller
             'current_password' => ['required', 'string'],
             'password' => ['required', 'string', 'confirmed', 'different:current_password', Password::defaults()],
         ], [
-            'password.different' => 'Your new password must be different from your current password.',
+            'password.different' => __('Your new password must be different from your current password.'),
         ]);
 
         if (!Hash::check($request->input('current_password'), $client->password)) {
-            return back()->withErrors(['current_password' => 'Your current password is incorrect.'], 'password');
+            return back()->withErrors(['current_password' => __('Your current password is incorrect.')], 'password');
         }
 
         $client->forceFill([
@@ -89,6 +89,6 @@ class ClientProfileController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->route('client.profile')->with('success', 'Your password has been changed.');
+        return redirect()->route('client.profile')->with('success', __('Your password has been changed.'));
     }
 }

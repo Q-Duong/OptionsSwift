@@ -23,7 +23,7 @@ class CheckBannedClient
                 $request->session()->regenerateToken();
 
                 return redirect()->route('login')
-                    ->with('error', 'Your account has been suspended by the administrator. Please contact support for further assistance.');
+                    ->with('error', __('Your account has been suspended by the administrator. Please contact support for further assistance.'));
             }
         }
 

@@ -57,7 +57,7 @@ class SubscriptionController extends Controller
             }
 
             return redirect()->route('client.pricing')
-                ->with('warning', 'You already have an active plan. Choose a plan below to change it.');
+                ->with('warning', __('You already have an active plan. Choose a plan below to change it.'));
         }
 
         $successUrl = route('client.checkout.success') . '?session_id={CHECKOUT_SESSION_ID}';
@@ -66,7 +66,7 @@ class SubscriptionController extends Controller
         if ($planId) {
             // Chỉ cho phép đúng các gói đang bán
             if (!Plans::isAllowed($planId)) {
-                return redirect()->route('client.pricing')->with('error', 'Invalid plan selected.');
+                return redirect()->route('client.pricing')->with('error', __('Invalid plan selected.'));
             }
 
             return $client->newSubscription('default', $planId)
@@ -80,7 +80,7 @@ class SubscriptionController extends Controller
         $trialPriceId = Plans::trialPriceId();
         if (!$trialPriceId || !Plans::canStartTrial($client)) {
             return redirect()->route('client.pricing')
-                ->with('warning', 'The free trial is only available for new accounts. Please choose a plan to continue.');
+                ->with('warning', __('The free trial is only available for new accounts. Please choose a plan to continue.'));
         }
 
         return $client->newSubscription('default', $trialPriceId)
@@ -107,7 +107,7 @@ class SubscriptionController extends Controller
             $session = Cashier::stripe()->checkout->sessions->retrieve($sessionId, ['expand' => ['subscription']]);
         } catch (\Throwable $e) {
             Log::warning('Checkout success: không lấy được session ' . $sessionId . ': ' . $e->getMessage());
-            return redirect()->route('client.pricing')->with('error', 'We could not verify your payment. Please contact support if you were charged.');
+            return redirect()->route('client.pricing')->with('error', __('We could not verify your payment. Please contact support if you were charged.'));
         }
 
         // Phiên thanh toán phải thuộc đúng khách đang đăng nhập
@@ -121,11 +121,11 @@ class SubscriptionController extends Controller
         if ($paid && $session->subscription) {
             app(StripeWebhookController::class)->syncSubscription($session->subscription->toArray());
 
-            return redirect()->route('dashboard')->with('success', 'Payment confirmed! Welcome to PhoHoaViet.');
+            return redirect()->route('dashboard')->with('success', __('Payment confirmed! Welcome to PhoHoaViet.'));
         }
 
         return redirect()->route('client.pricing')
-            ->with('warning', 'Your payment is still being processed. Please refresh this page in a moment.');
+            ->with('warning', __('Your payment is still being processed. Please refresh this page in a moment.'));
     }
 
     // Xem trước số tiền khi đổi gói (cho hộp xác nhận ở trang Pricing)
@@ -137,7 +137,7 @@ class SubscriptionController extends Controller
         $subscription = $client->subscription('default');
 
         if (!$client->subscribed('default') || !Plans::isAllowed($planId) || $subscription->stripe_price === $planId) {
-            return response()->json(['error' => 'Invalid plan change.'], 422);
+            return response()->json(['error' => __('Invalid plan change.')], 422);
         }
 
         $type = PlanChange::type($subscription, $planId);
@@ -146,8 +146,9 @@ class SubscriptionController extends Controller
         if ($type === PlanChange::TRIAL_SWITCH) {
             return response()->json([
                 'type' => $type,
-                'message' => "Switch to {$newPlan['name']}. No charge today — your first payment of {$newPlan['price']} will be taken when your free trial ends on "
-                    . $subscription->trial_ends_at->format('M d, Y') . '.',
+                'message' => __('Switch to :plan. No charge today — your first payment of :price will be taken when your free trial ends on :date.', [
+                    'plan' => $newPlan['name'], 'price' => $newPlan['price'], 'date' => fmt_date($subscription->trial_ends_at),
+                ]),
             ]);
         }
 
@@ -156,9 +157,9 @@ class SubscriptionController extends Controller
 
             return response()->json([
                 'type' => $type,
-                'message' => "Your plan will change to {$newPlan['name']} ({$newPlan['price']}) on "
-                    . ($date ? $date->format('M d, Y') : 'your next renewal date')
-                    . '. No charge today and you keep your current plan until then.',
+                'message' => __('Your plan will change to :plan (:price) on :date. No charge today and you keep your current plan until then.', [
+                    'plan' => $newPlan['name'], 'price' => $newPlan['price'], 'date' => $date ? fmt_date($date) : __('your next renewal date'),
+                ]),
             ]);
         }
 
@@ -173,8 +174,8 @@ class SubscriptionController extends Controller
         return response()->json([
             'type' => $type,
             'message' => $amount
-                ? "Upgrade to {$newPlan['name']} now. You will be charged {$amount} today (credit for the unused time of your current plan is already deducted). Your new billing period starts today."
-                : "Upgrade to {$newPlan['name']} now. You will be charged today, with credit for the unused time of your current plan deducted.",
+                ? __('Upgrade to :plan now. You will be charged :amount today (credit for the unused time of your current plan is already deducted). Your new billing period starts today.', ['plan' => $newPlan['name'], 'amount' => $amount])
+                : __('Upgrade to :plan now. You will be charged today, with credit for the unused time of your current plan deducted.', ['plan' => $newPlan['name']]),
         ]);
     }
 
@@ -192,14 +193,14 @@ class SubscriptionController extends Controller
             return redirect()->route('client.checkout', ['plan_type' => $planId]);
         }
         if (!Plans::isAllowed($planId)) {
-            return redirect()->route('client.pricing')->with('error', 'Invalid plan selected.');
+            return redirect()->route('client.pricing')->with('error', __('Invalid plan selected.'));
         }
 
         $subscription = $client->subscription('default');
         if ($subscription->stripe_price === $planId) {
             // Chọn lại đúng gói đang dùng = hủy lịch hạ gói (nếu có)
             PlanChange::releaseSchedule($subscription);
-            return redirect()->route('client.pricing')->with('warning', 'You are already using this plan.');
+            return redirect()->route('client.pricing')->with('warning', __('You are already using this plan.'));
         }
 
         $newPlan = Plans::find($planId);
@@ -212,8 +213,9 @@ class SubscriptionController extends Controller
                 PlanChange::scheduleAtPeriodEnd($subscription, $planId);
                 $date = PlanChange::currentPeriodEnd($subscription);
 
-                return redirect()->route('client.pricing')->with('success',
-                    "Your plan will change to {$newPlan['name']} on " . ($date ? $date->format('M d, Y') : 'your next renewal date') . '.');
+                return redirect()->route('client.pricing')->with('success', __('Your plan will change to :plan on :date.', [
+                    'plan' => $newPlan['name'], 'date' => $date ? fmt_date($date) : __('your next renewal date'),
+                ]));
             }
 
             if ($type === PlanChange::TRIAL_SWITCH) {
@@ -221,14 +223,14 @@ class SubscriptionController extends Controller
                 $subscription->noProrate()->swap($planId);
 
                 return redirect()->route('client.pricing')->with('success',
-                    "Your plan has been switched to {$newPlan['name']}. Billing starts when your free trial ends.");
+                    __('Your plan has been switched to :plan. Billing starts when your free trial ends.', ['plan' => $newPlan['name']]));
             }
 
             // Nâng gói: trừ tiền ngay, có trừ phần chưa dùng của gói cũ
             $subscription->swapAndInvoice($planId);
 
             return redirect()->route('client.pricing')->with('success',
-                "Upgraded to {$newPlan['name']}! Your billing history will be updated shortly.");
+                __('Upgraded to :plan! Your billing history will be updated shortly.', ['plan' => $newPlan['name']]));
         } catch (IncompletePayment $e) {
             // Thẻ cần xác thực 3D Secure
             return redirect()->route('cashier.payment', [$e->payment->id, 'redirect' => route('client.pricing')]);
@@ -236,7 +238,7 @@ class SubscriptionController extends Controller
             Log::error('Đổi gói lỗi: ' . $e->getMessage());
 
             return redirect()->route('client.pricing')
-                ->with('error', 'Transaction failed. Please check your payment card or balance again.');
+                ->with('error', __('Transaction failed. Please check your payment card or balance again.'));
         }
     }
 
@@ -250,7 +252,7 @@ class SubscriptionController extends Controller
             PlanChange::releaseSchedule($client->subscription('default'));
         }
 
-        return redirect()->route('client.pricing')->with('success', 'The scheduled plan change has been canceled.');
+        return redirect()->route('client.pricing')->with('success', __('The scheduled plan change has been canceled.'));
     }
 
     // Cổng Stripe để khách tự đổi thẻ / xem hóa đơn
@@ -280,10 +282,10 @@ class SubscriptionController extends Controller
             // Dừng gia hạn, nhưng cho dùng nốt đến cuối kỳ
             $subscription->cancel();
 
-            return back()->with('success', 'Your subscription has been canceled. You can still access your Pro features until the end of your billing period.');
+            return back()->with('success', __('Your subscription has been canceled. You can still access your Pro features until the end of your billing period.'));
         }
 
-        return back()->with('error', 'No active subscription found to cancel.');
+        return back()->with('error', __('No active subscription found to cancel.'));
     }
 
     public function resume(Request $request)
@@ -295,9 +297,9 @@ class SubscriptionController extends Controller
         if ($subscription && $subscription->canceled() && $subscription->onGracePeriod()) {
             $subscription->resume();
 
-            return redirect()->back()->with('success', 'Great! Your subscription has been resumed successfully.');
+            return redirect()->back()->with('success', __('Great! Your subscription has been resumed successfully.'));
         }
 
-        return redirect()->back()->with('error', 'Unable to resume subscription at this time.');
+        return redirect()->back()->with('error', __('Unable to resume subscription at this time.'));
     }
 }

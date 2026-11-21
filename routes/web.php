@@ -27,7 +27,6 @@ use Illuminate\Support\Facades\Request;
 */
 
 //-------------------------------------------- Frontend --------------------------------------------
-Route::get('/', [HomeController::class, 'index'])->name('home.index');
 
 // SEO
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
@@ -39,20 +38,18 @@ Route::post('stripe/webhook', [StripeWebhookController::class, 'handleWebhook'])
 // ==========================================
 // KHU VỰC 1: CLIENT (KHÁCH HÀNG)
 // ==========================================
-Route::get('/terms', function () {
-    return view('pages.client.terms');
-})->name('terms');
-
-Route::get('/about', function () {
-    return view('pages.client.about');
-})->name('about');
-
-Route::get('/contact', function () {
-    return view('pages.client.contact');
-})->name('contact');
-
-Route::view('/privacy', 'pages.client.privacy')->name('privacy');
-Route::view('/refund-policy', 'pages.client.refund')->name('refund');
+// Trang công khai: 2 bản ngôn ngữ. English ở gốc (/about), Tiếng Việt có tiền tố (/vi/about, route "vi.about").
+// Trong view dùng lroute('about') để tự chọn đúng bản theo ngôn ngữ hiện tại.
+$publicPages = function () {
+    Route::get('/', [HomeController::class, 'index'])->name('home.index');
+    Route::view('/about', 'pages.client.about')->name('about');
+    Route::view('/contact', 'pages.client.contact')->name('contact');
+    Route::view('/terms', 'pages.client.terms')->name('terms');
+    Route::view('/privacy', 'pages.client.privacy')->name('privacy');
+    Route::view('/refund-policy', 'pages.client.refund')->name('refund');
+};
+Route::group([], $publicPages);
+Route::prefix('vi')->name('vi.')->group($publicPages);
 
 // 1.1 Khách vãng lai (Guest)
 Route::middleware('guest:client')->group(function () {
@@ -86,7 +83,7 @@ Route::middleware(['auth:client', 'client.banned'])->group(function () {
 
             // Kiểm tra xem link có hợp lệ không (chống fake link)
             if (! hash_equals((string) $hash, sha1($client->getEmailForVerification()))) {
-                abort(403, 'The verification link is invalid or has expired.');
+                abort(403, __('The verification link is invalid or has expired.'));
             }
 
             // Nếu đã xác thực rồi thì cho qua luôn
@@ -102,13 +99,13 @@ Route::middleware(['auth:client', 'client.banned'])->group(function () {
             event(new \Illuminate\Auth\Events\Verified($client));
 
             // Xác nhận xong đẩy thẳng sang trang thanh toán
-            return redirect()->route('client.checkout')->with('success', 'Email has been verified! Please proceed with payment.');
+            return redirect()->route('client.checkout')->with('success', __('Email has been verified! Please proceed with payment.'));
         })->middleware('signed')->name('verification.verify');
 
         //Nút bấm gửi lại email (nếu khách không nhận được)
         Route::post('/verification-notification', function (\Illuminate\Http\Request $request) {
             $request->user('client')->sendEmailVerificationNotification();
-            return back()->with('success', 'Email verification link has been sent. Please check your inbox.');
+            return back()->with('success', __('Email verification link has been sent. Please check your inbox.'));
         })->middleware('throttle:6,1')->name('verification.send');
     });
 

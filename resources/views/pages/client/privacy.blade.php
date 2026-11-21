@@ -1,18 +1,90 @@
 @extends('layouts.default')
-@section('title', 'Privacy Policy')
-@section('description', 'How PhoHoaViet collects, uses and protects your personal data, including account, billing and usage information.')
+@section('title', __('Privacy Policy'))
+@section('description', __('How PhoHoaViet collects, uses and protects your personal data, including account, billing and usage information.'))
 
 @section('content')
     @include('layouts.section.client.header')
 
     <section class="os-page-hero">
         <div class="os-container">
-            <span class="os-eyebrow">Legal</span>
-            <h1>Privacy Policy</h1>
-            <p class="mono" style="font-size:14px;">Last updated: November 21, 2026</p>
+            <span class="os-eyebrow">{{ __('Legal') }}</span>
+            <h1>{{ __('Privacy Policy') }}</h1>
+            <p class="mono" style="font-size:14px;">{{ __('Last updated: :date', ['date' => fmt_date('2026-11-21')]) }}</p>
         </div>
     </section>
 
+    @if (is_vi())
+    <div class="os-container">
+        <div class="os-card os-prose">
+            <section>
+                <h2>Tổng quan</h2>
+                <p>Chính sách này giải thích PhoHoaViet ("chúng tôi") thu thập những dữ liệu cá nhân nào khi bạn sử dụng website và terminal giao dịch, lý do thu thập và các lựa chọn của bạn. Khi tạo tài khoản hoặc sử dụng dịch vụ, bạn đồng ý với chính sách này.</p>
+            </section>
+        </div>
+        <div class="os-card os-prose" style="margin-top:18px;">
+            <section>
+                <h2>Thông tin chúng tôi thu thập</h2>
+                <ul>
+                    <li><strong>Thông tin tài khoản:</strong> họ tên, email và mật khẩu đã được mã hoá (hash). Chúng tôi không bao giờ lưu mật khẩu ở dạng đọc được.</li>
+                    <li><strong>Thông tin thanh toán:</strong> thanh toán được xử lý bởi <strong>Stripe</strong>. Số thẻ đầy đủ được gửi thẳng tới Stripe và không bao giờ được lưu trên máy chủ của chúng tôi. Chúng tôi chỉ lưu mã khách hàng Stripe, gói đang dùng, trạng thái thanh toán, số tiền hoá đơn, loại thẻ và 4 số cuối.</li>
+                    <li><strong>Dữ liệu sử dụng và kỹ thuật:</strong> địa chỉ IP, loại trình duyệt và cookie phiên đăng nhập, cần thiết để giữ bạn đăng nhập, bảo vệ tài khoản và chống lạm dụng (ví dụ giới hạn số lần đăng nhập sai).</li>
+                    <li><strong>Liên lạc:</strong> email bạn gửi cho bộ phận hỗ trợ.</li>
+                </ul>
+            </section>
+        </div>
+        <div class="os-card os-prose" style="margin-top:18px;">
+            <section>
+                <h2>Chúng tôi dùng thông tin để làm gì</h2>
+                <ul>
+                    <li>Tạo và bảo vệ tài khoản, xác thực email và cho phép bạn đặt lại mật khẩu.</li>
+                    <li>Cung cấp terminal giao dịch và kiểm tra gói hoặc thời gian dùng thử của bạn còn hiệu lực.</li>
+                    <li>Xử lý thanh toán, dùng thử, nâng gói, hạ gói, huỷ gói và gửi email liên quan đến thanh toán.</li>
+                    <li>Trả lời yêu cầu hỗ trợ và gửi thông báo quan trọng về dịch vụ (như thay đổi giá hoặc chính sách).</li>
+                    <li>Phát hiện, ngăn chặn và điều tra gian lận, lạm dụng và sự cố bảo mật.</li>
+                </ul>
+                <p>Chúng tôi không bán dữ liệu cá nhân của bạn và không dùng dữ liệu đó cho quảng cáo của bên thứ ba.</p>
+            </section>
+        </div>
+        <div class="os-card os-prose" style="margin-top:18px;">
+            <section>
+                <h2>Chúng tôi chia sẻ với ai</h2>
+                <p>Chúng tôi chỉ chia sẻ những gì cần thiết với các nhà cung cấp dịch vụ giúp vận hành PhoHoaViet:</p>
+                <ul>
+                    <li><strong>Stripe</strong> — xử lý thanh toán và thu phí định kỳ.</li>
+                    <li><strong>Nhà cung cấp hosting</strong> — lưu trữ website và cơ sở dữ liệu một cách an toàn.</li>
+                    <li><strong>Nhà cung cấp email</strong> — gửi email xác thực, đặt lại mật khẩu và thanh toán.</li>
+                    <li><strong>Terminal dữ liệu thị trường</strong> — chỉ nhận một mã tài khoản ẩn danh và một mã truy cập ngắn hạn để bạn mở được terminal. Họ tên và email của bạn không được chia sẻ.</li>
+                    <li><strong>Google Fonts</strong> — tải phông chữ dùng trên website.</li>
+                </ul>
+                <p>Chúng tôi cũng có thể cung cấp thông tin khi pháp luật yêu cầu hoặc để bảo vệ quyền lợi của chúng tôi, người dùng hay cộng đồng.</p>
+            </section>
+        </div>
+        <div class="os-card os-prose" style="margin-top:18px;">
+            <section>
+                <h2>Cookie</h2>
+                <p>Chúng tôi chỉ dùng cookie cần thiết: cookie phiên để giữ bạn đăng nhập, mã bảo mật bảo vệ biểu mẫu, và cookie ghi nhớ ngôn ngữ bạn chọn. Chúng tôi không dùng cookie quảng cáo.</p>
+            </section>
+        </div>
+        <div class="os-card os-prose" style="margin-top:18px;">
+            <section>
+                <h2>Lưu trữ &amp; bảo mật dữ liệu</h2>
+                <p>Chúng tôi lưu dữ liệu tài khoản trong thời gian tài khoản còn hoạt động. Hồ sơ thanh toán được lưu trong thời gian cần thiết cho mục đích kế toán và thuế. Mật khẩu được mã hoá, kết nối được mã hoá bằng HTTPS và quyền truy cập hệ thống được giới hạn.</p>
+            </section>
+        </div>
+        <div class="os-card os-prose" style="margin-top:18px;">
+            <section>
+                <h2>Quyền của bạn</h2>
+                <p>Bạn có thể xem và cập nhật họ tên, mật khẩu bất cứ lúc nào tại <strong>Tài khoản &amp; thanh toán</strong>, và quản lý thẻ, hoá đơn qua cổng thanh toán của Stripe. Bạn cũng có thể yêu cầu xem, sửa, xuất hoặc xoá dữ liệu cá nhân bằng cách liên hệ <a class="os-link" href="mailto:optionsswift85@gmail.com">optionsswift85@gmail.com</a>.</p>
+            </section>
+        </div>
+        <div class="os-card os-prose" style="margin-top:18px;">
+            <section>
+                <h2>Thay đổi chính sách</h2>
+                <p>Chúng tôi có thể cập nhật chính sách này theo thời gian. Khi có thay đổi quan trọng, chúng tôi sẽ cập nhật ngày ở trên và thông báo cho bạn qua email khi phù hợp.</p>
+            </section>
+        </div>
+    </div>
+    @else
     <div class="os-container">
         <div class="os-card os-prose">
             <section>
@@ -65,7 +137,7 @@
         <div class="os-card os-prose" style="margin-top:18px;">
             <section>
                 <h2>Cookies</h2>
-                <p>We use essential cookies only: a session cookie to keep you logged in and a security token that protects forms. We do not use advertising cookies.</p>
+                <p>We use essential cookies only: a session cookie to keep you logged in, a security token that protects forms, and a cookie that remembers your language. We do not use advertising cookies.</p>
             </section>
         </div>
 
@@ -90,6 +162,8 @@
             </section>
         </div>
     </div>
+
+    @endif
 
     @include('layouts.section.client.footer')
 @endsection

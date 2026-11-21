@@ -17,7 +17,7 @@ class EnsureClientIsVerified
             
             // Xử lý nếu là request gọi ngầm (Ajax)
             if ($request->expectsJson()) {
-                return abort(403, 'Your email address is not verified.');
+                return abort(403, __('Your email address is not verified.'));
             }
 
             // Đá văng về trang thông báo bắt xác minh

@@ -37,6 +37,14 @@ Quy tắc làm việc cho Claude trong dự án này. Đọc file này trước 
 - Đặc tả gửi người quản lý server terminal: `docs/terminal-integration.md`. Đổi format token thì phải cập nhật file này và báo họ.
 - `TERMINAL_URL` hiện là `http://45.90.223.91:3000`; sẽ đổi sang `https://terminal.phohoaviet.com` khi bên terminal làm xong.
 
+## Song ngữ (EN / VI)
+- **English mặc định**, Tiếng Việt tuỳ chọn. Middleware `SetLocale` (nhóm web): `?lang=` → URL `/vi` → cookie `locale` → `en`.
+- Trang công khai có 2 URL: `/about` và `/vi/about` (route `about` / `vi.about`, đăng ký trong `$publicPages` ở `routes/web.php`). Có `hreflang` + sitemap cả 2 bản. Trang sau đăng nhập không có URL riêng, đổi theo cookie.
+- **Luôn** dùng `lroute('about')` thay `route('about')` cho trang công khai, `fmt_date($date)` cho ngày, `is_vi()`, `locale_switch_url()` (app/Helpers/Helper.php). Nút chuyển: partial `lang_switch`.
+- Chữ ngắn: viết tiếng Anh trong `__('...')` và thêm bản dịch vào `resources/lang/vi.json` (giữ nguyên `:placeholder`). Câu báo lỗi form: `resources/lang/vi/*.php`. Trang nội dung dài (about, terms, privacy, refund): khối `@if (is_vi()) ... @else ... @endif`.
+- Chữ trong JS: `window.OS_I18N` (layout) hoặc `@json($biến)` — KHÔNG viết `@json([...])` nhiều dòng (Blade lỗi).
+- Email gửi theo ngôn ngữ của request lúc gửi. Tên gói (Monthly Pro...) giữ nguyên tiếng Anh.
+
 ## SEO
 - `<head>` nằm trong `layouts/default.blade.php`. Mỗi trang chỉ khai báo:
   - `@section('title', 'Tên trang')`: **không** thêm hậu tố `- PhoHoaViet`, layout tự ghép thành `Tên trang | PhoHoaViet`. Trang chủ bỏ trống để dùng tiêu đề mặc định.
@@ -79,7 +87,7 @@ Quy tắc làm việc cho Claude trong dự án này. Đọc file này trước 
 - Xóa cache: `php artisan optimize:clear`, hoặc mở `/clear-cache`, `/clear/cache`, `/clear/route` (**chỉ admin đã đăng nhập** `/admin/login`).
 - Chạy local: `PHP_CLI_SERVER_WORKERS=8 php artisan serve --no-reload`. **Bắt buộc `--no-reload`**: không có cờ này, mỗi lần sửa `.env` artisan khởi động lại server nhưng bỏ lại 8 worker cũ giữ cổng 8000 → nhiều server chồng nhau, trang lúc treo lúc không. Sửa `.env` xong **bắt buộc** Ctrl+C và chạy lại (worker giữ giá trị `.env` cũ, kể cả `VERSION_RESOURCE`).
 - Format PHP: `./vendor/bin/pint` (chỉ chạy trên file mình sửa).
-- **Test**: `php artisan test` — 36 test offline (đăng nhập, chặn lách gói, checkout, webhook, quên mật khẩu, tài khoản, SEO, token terminal), chạy trên **SQLite in-memory** (phpunit.xml), không bao giờ đụng DB thật. `tests/TestCase.php` có `makeClient()`, `giveSubscription()`, `useFakePrices()`.
+- **Test**: `php artisan test` — 43 test offline (gồm `LocaleTest`) (đăng nhập, chặn lách gói, checkout, webhook, quên mật khẩu, tài khoản, SEO, token terminal), chạy trên **SQLite in-memory** (phpunit.xml), không bao giờ đụng DB thật. `tests/TestCase.php` có `makeClient()`, `giveSubscription()`, `useFakePrices()`.
 - Test với Stripe Sandbox: `RUN_STRIPE_TESTS=1 php artisan test --group=stripe` (nâng / hạ / huỷ / resume / chuyển giá cũ; chỉ chạy với `sk_test_`, tự xoá khách trên Stripe).
 - **Sửa phần thanh toán / đăng nhập thì chạy lại cả 2 lệnh trên trước khi commit.**
 

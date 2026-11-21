@@ -27,7 +27,7 @@ class ClientResetPassword extends Notification
         ]);
 
         return (new MailMessage)
-            ->subject('🔑 Reset your PhoHoaViet password')
+            ->subject(__('🔑 Reset your PhoHoaViet password'))
             ->view('emails.reset_password', [
                 'user' => $notifiable,
                 'resetUrl' => $url,

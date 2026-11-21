@@ -44,12 +44,18 @@ class SeoController extends Controller
     {
         $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
         $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+        // Mỗi trang công khai có 2 bản: English (gốc) và Tiếng Việt (/vi/...)
         foreach ($this->publicRoutes as $name => $meta) {
-            $xml .= "  <url>\n";
-            $xml .= '    <loc>' . e(route($name)) . "</loc>\n";
-            $xml .= "    <changefreq>{$meta['changefreq']}</changefreq>\n";
-            $xml .= "    <priority>{$meta['priority']}</priority>\n";
-            $xml .= "  </url>\n";
+            foreach ([$name, 'vi.' . $name] as $routeName) {
+                if (!\Illuminate\Support\Facades\Route::has($routeName)) {
+                    continue;
+                }
+                $xml .= "  <url>\n";
+                $xml .= '    <loc>' . e(route($routeName)) . "</loc>\n";
+                $xml .= "    <changefreq>{$meta['changefreq']}</changefreq>\n";
+                $xml .= "    <priority>{$meta['priority']}</priority>\n";
+                $xml .= "  </url>\n";
+            }
         }
         $xml .= '</urlset>' . "\n";
 

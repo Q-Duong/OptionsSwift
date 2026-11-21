@@ -29,7 +29,7 @@
     <div class="os-terminal-bar">
         <i></i><i></i><i></i>
         <span class="title">SPY · 1m · Options flow</span>
-        <span class="os-badge os-badge-bull"><span class="os-live-dot"></span> Flow scanner</span>
+        <span class="os-badge os-badge-bull"><span class="os-live-dot"></span> {{ __('Flow scanner') }}</span>
     </div>
     <div class="os-terminal-body">
         <svg class="os-chart" viewBox="0 0 {{ $w }} {{ $h }}" role="img">
@@ -60,5 +60,5 @@
             <div class="os-flow-row"><b>TSLA</b><div class="os-flow-bar"><i style="width:64%; background:var(--bear)"></i></div><span class="text-bear">PUTS</span></div>
         </div>
     </div>
-    <div class="os-terminal-foot">Illustrative preview — not live market data</div>
+    <div class="os-terminal-foot">{{ __('Illustrative preview — not live market data') }}</div>
 </div>

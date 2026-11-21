@@ -32,11 +32,11 @@ class ClientPasswordController extends Controller
 
         // Gửi lại quá nhanh (dưới 60 giây) -> báo chờ
         if ($status === Password::RESET_THROTTLED) {
-            return back()->withInput()->withErrors(['email' => 'Please wait a minute before requesting another reset link.']);
+            return back()->withInput()->withErrors(['email' => __('Please wait a minute before requesting another reset link.')]);
         }
 
         // Có tài khoản hay không đều báo giống nhau, tránh bị dò email khách
-        return back()->with('status', 'If an account exists for that email, we have sent a password reset link. Please check your inbox and spam folder.');
+        return back()->with('status', __('If an account exists for that email, we have sent a password reset link. Please check your inbox and spam folder.'));
     }
 
     public function showResetForm(Request $request, string $token)
@@ -68,11 +68,11 @@ class ClientPasswordController extends Controller
         );
 
         if ($status === Password::PASSWORD_RESET) {
-            return redirect()->route('login')->with('verified_status', 'Your password has been reset. You can now log in with your new password.');
+            return redirect()->route('login')->with('verified_status', __('Your password has been reset. You can now log in with your new password.'));
         }
 
         // Token sai / hết hạn / email không khớp
         return back()->withInput($request->only('email'))
-            ->withErrors(['email' => 'This password reset link is invalid or has expired. Please request a new one.']);
+            ->withErrors(['email' => __('This password reset link is invalid or has expired. Please request a new one.')]);
     }
 }

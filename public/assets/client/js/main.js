@@ -66,7 +66,7 @@ document.addEventListener("DOMContentLoaded", function () {
     lockButtonOnSubmit(
         "formResendEmail",
         "btnResendEmail",
-        "Sending...",
+        (window.OS_I18N || {}).sending || "Sending...",
         "textResend",
         "spinnerResend",
     );
@@ -75,7 +75,7 @@ document.addEventListener("DOMContentLoaded", function () {
     lockButtonOnSubmit(
         "formResendVerify",
         "btnResendVerify",
-        "Sending...",
+        (window.OS_I18N || {}).sending || "Sending...",
         "textResendVerify",
     );
 
@@ -102,7 +102,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 const textSpan = this.querySelector(".btn-text");
                 const spinner = document.getElementById("spinnerCancel");
 
-                if (textSpan) textSpan.innerText = "Canceling...";
+                if (textSpan) textSpan.innerText = (window.OS_I18N || {}).canceling || "Canceling...";
                 if (spinner) spinner.style.display = "block";
                 formCancel.submit();
             });
@@ -130,7 +130,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const textSpan = btnResume.querySelector(".btn-text");
             const spinner = document.getElementById("spinnerResume");
 
-            if (textSpan) textSpan.innerText = "Resuming...";
+            if (textSpan) textSpan.innerText = (window.OS_I18N || {}).resuming || "Resuming...";
             if (spinner) spinner.style.display = "block";
         });
     }

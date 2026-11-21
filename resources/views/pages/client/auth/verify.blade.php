@@ -1,5 +1,5 @@
 @extends('layouts.default')
-@section('title', 'Verify Your Email')
+@section('title', __('Verify Your Email'))
 @section('robots', 'noindex, nofollow')
 
 @section('content')
@@ -11,8 +11,8 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
             </div>
 
-            <span class="os-eyebrow">Step 1 of 2</span>
-            <h1 style="margin-top:10px;">Verify your email</h1>
+            <span class="os-eyebrow">{{ __('Step 1 of 2') }}</span>
+            <h1 style="margin-top:10px;">{{ __('Verify your email') }}</h1>
 
             @if (session('success'))
                 <div class="os-alert os-alert-success" style="text-align:left;">
@@ -21,23 +21,23 @@
                 </div>
             @endif
 
-            <p>We sent a secure verification link to</p>
+            <p>{{ __('We sent a secure verification link to') }}</p>
             <div class="email">{{ Auth::guard('client')->user()->email }}</div>
-            <p>Click the link in that email to unlock your account and continue to secure checkout. Don't forget to check your spam folder.</p>
+            <p>{{ __("Click the link in that email to unlock your account and continue to secure checkout. Don't forget to check your spam folder.") }}</p>
 
             <form method="POST" action="{{ route('verification.send') }}" id="formResendVerify" style="margin-top:26px;">
                 @csrf
                 <button type="submit" class="os-btn os-btn-primary os-btn-block os-btn-lg" id="btnResendVerify">
                     <span class="auth-spinner"></span>
-                    <span id="textResendVerify">Resend verification link</span>
+                    <span id="textResendVerify">{{ __('Resend verification link') }}</span>
                 </button>
             </form>
 
             <div class="os-verify-foot">
-                Used the wrong email?
+                {{ __('Used the wrong email?') }}
                 <form method="POST" action="{{ route('logout') }}" style="display:inline; margin:0;">
                     @csrf
-                    <button type="submit" class="os-link-plain os-link" style="color:var(--info);">Log out and register again</button>
+                    <button type="submit" class="os-link-plain os-link" style="color:var(--info);">{{ __('Log out and register again') }}</button>
                 </form>
             </div>
         </div>

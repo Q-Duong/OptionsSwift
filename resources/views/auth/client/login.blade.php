@@ -1,18 +1,18 @@
 @extends('layouts.default')
-@section('title', 'Login')
-@section('description', 'Log in to your PhoHoaViet account to access the real-time institutional options flow terminal.')
+@section('title', __('Login'))
+@section('description', __('Log in to your PhoHoaViet account to access the real-time institutional options flow terminal.'))
 @section('robots', 'noindex, follow')
 
 @section('content')
     @include('layouts.section.client.header')
 
     <div class="os-auth">
-        @include('layouts.section.client.auth_aside', ['eyebrow' => 'Welcome back', 'heading' => 'The flow is moving. Pick up where you left off.'])
+        @include('layouts.section.client.auth_aside', ['eyebrow' => __('Welcome back'), 'heading' => __('The flow is moving. Pick up where you left off.')])
 
         <div class="os-auth-main">
             <div class="os-auth-card">
-                <h1>Log in</h1>
-                <p class="sub">Access your PhoHoaViet terminal.</p>
+                <h1>{{ __('Log in') }}</h1>
+                <p class="sub">{{ __('Access your PhoHoaViet terminal.') }}</p>
 
                 @if (session('verified_status'))
                     <div class="os-alert os-alert-success">
@@ -31,8 +31,8 @@
                 <form action="{{ route('login.submit') }}" method="POST" id="formLogin">
                     @csrf
                     <div class="os-field">
-                        <label class="os-label" for="email">Email</label>
-                        <input class="os-input" type="email" id="email" name="email" placeholder="you@example.com" value="{{ old('email') }}" autocomplete="email" required autofocus>
+                        <label class="os-label" for="email">{{ __('Email') }}</label>
+                        <input class="os-input" type="email" id="email" name="email" placeholder="{{ __('you@example.com') }}" value="{{ old('email') }}" autocomplete="email" required autofocus>
                         @error('email')
                             <span class="os-error">{{ $message }}</span>
                         @enderror
@@ -40,10 +40,10 @@
 
                     <div class="os-field">
                         <div style="display:flex; justify-content:space-between; align-items:baseline;">
-                            <label class="os-label" for="password">Password</label>
-                            <a href="{{ route('password.request') }}" class="os-link" style="font-size:13px;">Forgot password?</a>
+                            <label class="os-label" for="password">{{ __('Password') }}</label>
+                            <a href="{{ route('password.request') }}" class="os-link" style="font-size:13px;">{{ __('Forgot password?') }}</a>
                         </div>
-                        <input class="os-input" type="password" id="password" name="password" placeholder="Your password" autocomplete="current-password" required>
+                        <input class="os-input" type="password" id="password" name="password" placeholder="{{ __('Your password') }}" autocomplete="current-password" required>
                         @error('password')
                             <span class="os-error">{{ $message }}</span>
                         @enderror
@@ -52,7 +52,7 @@
                     <div class="os-field">
                         <label class="os-check" for="disclaimer">
                             <input type="checkbox" name="disclaimer" id="disclaimer" required>
-                            <span>I understand that PhoHoaViet provides educational and informational content only and does not provide financial advice. I acknowledge that trading involves risk and that I am solely responsible for my trading decisions and any resulting gains or losses.</span>
+                            <span>{{ __('I understand that PhoHoaViet provides educational and informational content only and does not provide financial advice. I acknowledge that trading involves risk and that I am solely responsible for my trading decisions and any resulting gains or losses.') }}</span>
                         </label>
                         @error('disclaimer')
                             <span class="os-error">{{ $message }}</span>
@@ -61,16 +61,16 @@
 
                     <button type="submit" class="os-btn os-btn-primary os-btn-lg os-btn-block" id="btnLogin">
                         <span class="auth-spinner"></span>
-                        <span class="btn-text">Log in</span>
+                        <span class="btn-text">{{ __('Log in') }}</span>
                     </button>
                 </form>
 
                 <div class="os-auth-foot">
-                    Don't have an account? <a href="{{ route('register', ['trial' => 'true']) }}">Start free trial</a>
+                    {{ __("Don't have an account?") }} <a href="{{ route('register', ['trial' => 'true']) }}">{{ __('Start free trial') }}</a>
                 </div>
                 <div class="os-auth-legal">
-                    By logging in, you agree to our <a href="{{ route('terms') }}" target="_blank">Terms</a> and
-                    <a href="{{ route('privacy') }}" target="_blank">Privacy Policy</a>.
+                    {{ __('By logging in, you agree to our') }} <a href="{{ lroute('terms') }}" target="_blank">{{ __('Terms') }}</a> {{ __('and') }}
+                    <a href="{{ lroute('privacy') }}" target="_blank">{{ __('Privacy Policy') }}</a>.
                 </div>
             </div>
         </div>

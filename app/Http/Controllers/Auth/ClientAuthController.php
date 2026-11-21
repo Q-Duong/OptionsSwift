@@ -40,7 +40,7 @@ class ClientAuthController extends Controller
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
-                return redirect()->route('login')->with('error', 'SYSTEM ALERT: Your account has been suspended.');
+                return redirect()->route('login')->with('error', __('SYSTEM ALERT: Your account has been suspended.'));
             }
 
             // 2. CHƯA CÓ QUYỀN XEM TERMINAL (không VIP, không có gói đang dùng / dùng thử / chờ hết kỳ) -> trang chọn gói
@@ -56,7 +56,7 @@ class ClientAuthController extends Controller
             return redirect()->route('dashboard');
         }
 
-        return back()->withErrors(['email' => 'The provided credentials do not match our records.'])->onlyInput('email');
+        return back()->withErrors(['email' => __('The provided credentials do not match our records.')])->onlyInput('email');
     }
 
     public function logout(Request $request)

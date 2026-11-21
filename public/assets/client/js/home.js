@@ -52,11 +52,12 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    attachLoadingEffect("formLogin", "btnLogin", "Authenticating...");
-    attachLoadingEffect("formRegister", "btnRegister", "Creating...");
-    attachLoadingEffect("formForgot", "btnForgot", "Sending...");
-    attachLoadingEffect("formReset", "btnReset", "Saving...");
-    attachLoadingEffect("formChangePassword", "btnChangePassword", "Saving...");
+    const T = window.OS_I18N || {};
+    attachLoadingEffect("formLogin", "btnLogin", T.authenticating || "Authenticating...");
+    attachLoadingEffect("formRegister", "btnRegister", T.creating || "Creating...");
+    attachLoadingEffect("formForgot", "btnForgot", T.sending || "Sending...");
+    attachLoadingEffect("formReset", "btnReset", T.saving || "Saving...");
+    attachLoadingEffect("formChangePassword", "btnChangePassword", T.saving || "Saving...");
 
     // Nút mua mới / dùng thử: chuyển sang trang Stripe Checkout (trang đó là bước xác nhận) -> chỉ hiện trạng thái đang xử lý.
     // Đổi gói khi đang có gói dùng form .form-plan-change ở trang Pricing (có hộp xác nhận số tiền riêng).
@@ -68,7 +69,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 btn.classList.add("is-loading");
                 const textSpan = btn.querySelector(".btn-text");
                 if (textSpan) {
-                    textSpan.innerText = "PROCESSING...";
+                    textSpan.innerText = (window.OS_I18N || {}).processing || "PROCESSING...";
                 }
             }
         });

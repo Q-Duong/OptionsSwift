@@ -1,5 +1,5 @@
 @extends('layouts.default')
-@section('title', 'Institutional Trading Terminal')
+@section('title', __('Institutional Trading Terminal'))
 @section('robots', 'noindex, nofollow')
 
 @php
@@ -30,26 +30,30 @@
         @if ($isTrial)
             <div class="os-trial-banner">
                 <span>
-                    <span class="os-badge os-badge-info">Free trial</span>
-                    &nbsp;<b>{{ $daysLeft }} {{ \Illuminate\Support\Str::plural('day', $daysLeft) }} left.</b>
-                    Your {{ $trialPlan['name'] ?? 'plan' }} ({{ $trialPlan['price'] ?? '' }}/{{ $trialPlan['duration'] ?? 'month' }}) starts on
-                    <b>{{ $subscription->trial_ends_at->format('M d, Y') }}</b>.
+                    <span class="os-badge os-badge-info">{{ __('Free trial') }}</span>
+                    &nbsp;<b>{{ trans_choice('{1} :count day left.|[2,*] :count days left.', $daysLeft, ['count' => $daysLeft]) }}</b>
+                    {!! __('Your :plan (:price/:duration) starts on :date.', [
+                        'plan' => e($trialPlan['name'] ?? __('plan')),
+                        'price' => e($trialPlan['price'] ?? ''),
+                        'duration' => e(__($trialPlan['duration'] ?? 'month')),
+                        'date' => '<b>' . e(fmt_date($subscription->trial_ends_at)) . '</b>',
+                    ]) !!}
                 </span>
-                <a href="{{ route('client.pricing') }}" class="os-btn os-btn-primary os-btn-sm">Save with a longer plan</a>
+                <a href="{{ route('client.pricing') }}" class="os-btn os-btn-primary os-btn-sm">{{ __('Save with a longer plan') }}</a>
             </div>
         @endif
 
         <div class="os-terminal-frame">
             {{-- Terminal ở server ngoài (TERMINAL_URL), mở bằng token ký có hạn ngắn (App\Services\TerminalToken) --}}
             @if ($terminalUrl)
-                <iframe id="mainScannerIframe" src="{{ $terminalUrl }}" title="PhoHoaViet terminal" referrerpolicy="no-referrer"
+                <iframe id="mainScannerIframe" src="{{ $terminalUrl }}" title="{{ __('PhoHoaViet terminal') }}" referrerpolicy="no-referrer"
                     sandbox="allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>
             @else
                 <div class="os-center-page" style="min-height:100%;">
                     <div class="os-card" style="max-width:480px; text-align:center;">
-                        <span class="os-badge os-badge-warn">Maintenance</span>
-                        <h2 style="font-size:22px; margin:14px 0 10px;">The terminal is temporarily unavailable</h2>
-                        <p class="text-muted">We're working on it. Please refresh in a few minutes or <a class="os-link" href="{{ route('contact') }}">contact support</a>.</p>
+                        <span class="os-badge os-badge-warn">{{ __('Maintenance') }}</span>
+                        <h2 style="font-size:22px; margin:14px 0 10px;">{{ __('The terminal is temporarily unavailable') }}</h2>
+                        <p class="text-muted">{{ __("We're working on it. Please refresh in a few minutes or") }} <a class="os-link" href="{{ lroute('contact') }}">{{ __('contact support') }}</a>.</p>
                     </div>
                 </div>
             @endif
