@@ -1,104 +1,100 @@
-@extends('layouts.default_auth')
-@section('title', 'All Clients CRM')
+@extends('layouts.admin')
+@section('title', 'Khách hàng')
+@section('eyebrow', 'Quản lý khách')
 
-@push('styles')
-<style>
-    /* NHÃN TRẠNG THÁI TRỰC QUAN */
-    .badge { padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; display: inline-block; }
-    .badge-active { background: rgba(89, 234, 30, 0.1); color: var(--primary-color, #59ea1e); border: 1px solid var(--primary-color, #59ea1e); }
-    .badge-denied { background: rgba(255, 77, 77, 0.1); color: #ff4d4d; border: 1px solid #ff4d4d; }
-
-    /* CSS FORM CẬP NHẬT NHANH */
-    .quick-action-form { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin: 0; }
-    .status-select { background: #05080a; border: 1px solid var(--border-color); color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; transition: 0.2s; outline: none; }
-    .status-select:focus { border-color: var(--primary-color, #59ea1e); }
-    
-    .btn-execute { background: transparent; border: 1px solid var(--primary-color, #59ea1e); color: var(--primary-color, #59ea1e); padding: 6px 15px; border-radius: 4px; font-size: 12px; font-weight: bold; cursor: pointer; transition: 0.2s; text-transform: uppercase; }
-    .btn-execute:hover { background: rgba(89, 234, 30, 0.1); transform: translateY(-1px); }
-</style>
-@endpush
+@section('actions')
+    <a href="{{ route('admin.clients.export', request()->only('filter', 'q')) }}" class="os-btn os-btn-ghost os-btn-sm">Xuất CSV ({{ $rows->total() }})</a>
+@endsection
 
 @section('content')
-<div class="panel-card">
-    <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center;">
-        <h2>Master Client Directory</h2>
-        <span style="color: var(--text-muted); font-size: 13px;">Total Records: <strong>{{ $clients->count() }}</strong></span>
+    <div class="os-toolbar">
+        <form method="GET" action="{{ route('admin.clients.index') }}">
+            @if ($filter)
+                <input type="hidden" name="filter" value="{{ $filter }}">
+            @endif
+            <input class="os-input" type="search" name="q" value="{{ $search }}" placeholder="Tìm theo tên hoặc email…" autocomplete="off">
+            <button type="submit" class="os-btn os-btn-primary os-btn-sm" style="height:40px;">Tìm</button>
+            @if ($search)
+                <a href="{{ route('admin.clients.index', array_filter(['filter' => $filter])) }}" class="os-btn os-btn-ghost os-btn-sm" style="height:40px;">Xoá tìm</a>
+            @endif
+        </form>
     </div>
 
-    <div class="table-responsive">
-        <table>
-            <thead>
-                <tr>
-                    <th>Client Info</th>
-                    <th>Account Status</th>
-                    <th style="text-align: right;">Admin Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($clients as $client)
-                    @php
-                        // Logic giờ chỉ còn đúng 2 trạng thái cốt lõi
-                        $isActive = $client->status === 'active';
-                        $badgeClass = $isActive ? 'badge-active' : 'badge-denied';
-                        $statusText = $isActive ? 'Active' : 'Denied / Banned';
-                    @endphp
-                    <tr>
-                        <td>
-                            <strong>{{ $client->name }}</strong><br>
-                            <span style="color: var(--text-muted); font-size: 12px;">{{ $client->email }}</span>
-                        </td>
-                        
-                        <td>
-                            <span class="badge {{ $badgeClass }}">{{ $statusText }}</span>
-                        </td>
-                        
-                        <td style="text-align: right;">
-                            <form action="{{ route('admin.clients.update_status', $client->id) }}" method="POST" class="quick-action-form">
-                                @csrf
-                                @method('PUT')
-                                
-                                <select name="status" class="status-select" onchange="updateBorderColor(this)">
-                                    <option value="active" {{ $client->status == 'active' ? 'selected' : '' }} style="color: #59ea1e;">Active Access</option>
-                                    <option value="denied" {{ $client->status == 'denied' ? 'selected' : '' }} style="color: #ff4d4d;">Deny Access</option>
-                                </select>
-
-                                <select name="is_vip" class="status-select" style="margin-right: 5px;">
-                                    <option value="0" {{ !$client->is_vip ? 'selected' : '' }}>Regular User</option>
-                                    <option value="1" {{ $client->is_vip ? 'selected' : '' }} style="color: #ffc107;">VIP / Lifetime</option>
-                                </select>
-
-                                <button type="submit" class="btn-execute" onclick="return confirm('Change access status for {{ $client->name }}?');">
-                                    Update
-                                </button>
-                            </form>
-                        </td>
-                        
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="3" style="text-align: center; color: var(--text-muted); padding: 40px;">No clients found in the CRM.</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
+    <div class="os-chips">
+        <a href="{{ route('admin.clients.index', array_filter(['q' => $search])) }}" class="os-chip {{ !$filter ? 'active' : '' }}">Tất cả<b>{{ $counts['all'] ?? 0 }}</b></a>
+        @foreach ($filters as $key => $label)
+            <a href="{{ route('admin.clients.index', array_filter(['filter' => $key, 'q' => $search])) }}" class="os-chip {{ $filter === $key ? 'active' : '' }}">{{ $label }}<b>{{ $counts[$key] ?? 0 }}</b></a>
+        @endforeach
     </div>
-</div>
 
-<script>
-    // Hàm xử lý đổi màu viền mượt mà khi Admin chọn trạng thái
-    function updateBorderColor(selectObj) {
-        if (selectObj.value === 'active') {
-            selectObj.style.borderColor = '#59ea1e';
-        } else if (selectObj.value === 'denied') {
-            selectObj.style.borderColor = '#ff4d4d';
-        }
-    }
+    <div class="os-card" style="padding:0;">
+        <div class="os-table-wrap" style="margin:0;">
+            <table class="os-table">
+                <thead>
+                    <tr>
+                        <th>Khách hàng</th>
+                        <th>Trạng thái gói</th>
+                        <th>Gói</th>
+                        <th>Hạn</th>
+                        <th>Đã trả</th>
+                        <th>Tài khoản</th>
+                        <th>Ngày đăng ký</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($rows as $r)
+                        @php $c = $r['client']; @endphp
+                        <tr class="clickable" onclick="location.href='{{ route('admin.clients.show', $c->id) }}'">
+                            <td>
+                                <a href="{{ route('admin.clients.show', $c->id) }}" class="name">{{ $c->name }}</a>
+                                <div class="sub">{{ $c->email }}
+                                    @unless ($c->email_verified_at)
+                                        · <span style="color:var(--warn)">chưa xác thực</span>
+                                    @endunless
+                                </div>
+                            </td>
+                            <td><span class="os-badge {{ $r['badge'] }}">{{ $r['label'] }}</span></td>
+                            <td>
+                                {{ $r['plan']['name'] ?? '—' }}
+                                @if (!empty($r['plan']['legacy']))
+                                    <span class="os-badge" style="margin-left:4px;">giá cũ</span>
+                                @endif
+                            </td>
+                            <td class="mono">{{ \App\Support\ClientBilling::date($r['until']) }}</td>
+                            <td class="amt">${{ number_format($r['paid'], 2) }}</td>
+                            <td>
+                                @if ($c->status === 'denied')
+                                    <span class="os-badge os-badge-bear">Bị khoá</span>
+                                @elseif ($c->status === 'past_due')
+                                    <span class="os-badge os-badge-warn">Nợ tiền</span>
+                                @else
+                                    <span class="text-muted">Hoạt động</span>
+                                @endif
+                            </td>
+                            <td class="mono">{{ $c->created_at?->format('d/m/Y') }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="os-empty">Không có khách nào phù hợp.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
 
-    // Tự động tô màu viền (Border) chuẩn xác lúc trang vừa load xong
-    document.addEventListener('DOMContentLoaded', function() {
-        document.querySelectorAll('.status-select').forEach(function(selectObj) {
-            updateBorderColor(selectObj); // Gọi lại hàm trên cho gọn code
-        });
-    });
-</script>
+    @if ($rows->lastPage() > 1)
+        <div class="os-pager">
+            <span>Hiển thị {{ $rows->firstItem() }}–{{ $rows->lastItem() }} / {{ $rows->total() }} khách</span>
+            <nav>
+                @if (!$rows->onFirstPage())
+                    <a href="{{ $rows->previousPageUrl() }}">← Trước</a>
+                @endif
+                <span class="cur">{{ $rows->currentPage() }} / {{ $rows->lastPage() }}</span>
+                @if ($rows->hasMorePages())
+                    <a href="{{ $rows->nextPageUrl() }}">Sau →</a>
+                @endif
+            </nav>
+        </div>
+    @endif
 @endsection

@@ -19,7 +19,8 @@ class Client extends Authenticatable implements MustVerifyEmail
     ];
 
     protected $casts = [
-        'expires_at' => 'datetime',
+        'email_verified_at' => 'datetime',
+        'is_vip' => 'boolean',
     ];
 
     protected $hidden = [

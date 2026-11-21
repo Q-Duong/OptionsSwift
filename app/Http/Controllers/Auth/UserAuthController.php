@@ -47,48 +47,4 @@ class UserAuthController extends Controller
 
         return redirect()->route('admin.login');
     }
-
-    public function dashboard()
-    {
-        return view('pages.admin.dashboard');
-    }
-
-    // ==========================================
-    // PHÂN HỆ 3: QUẢN LÝ VÀ PHÊ DUYỆT KHÁCH HÀNG
-    // ==========================================
-    public function allClients()
-    {
-        $clients = Client::orderBy('created_at', 'desc')->get();
-        return view('pages.admin.clients.index', compact('clients'));
-    }
-
-    public function updateStatus(Request $request, $id)
-    {
-        $request->validate([
-            'status' => 'required|in:active,denied',
-            'is_vip' => 'required|boolean',
-        ]);
-
-        /** @var \App\Models\Client $client */
-        $client = Client::findOrFail($id);
-        
-        $client->status = $request->status;
-        $client->is_vip = $request->is_vip; 
-        
-        // ==========================================
-        // CHỐT CHẶN BẢO VỆ TIỀN KHÁCH HÀNG (STRIPE SYNC)
-        // ==========================================
-        // Nếu Admin gạt nút cấp quyền VIP và khách đang có gói cước trên Stripe
-        if ($request->is_vip == 1 && $client->subscribed('default')) {
-            
-            // Hủy NGAY LẬP TỨC gói cước trên Stripe để chặn đứng mọi khoản thu phí trong tương lai
-            $client->subscription('default')->cancelNow();
-            
-            \Illuminate\Support\Facades\Log::info("Tự động hủy gói Stripe của khách {$client->email} vì được cấp quyền VIP.");
-        }
-
-        $client->save();
-
-        return back()->with('success', "Đã cập nhật đặc quyền cho [{$client->name}] thành công!");
-    }
 }

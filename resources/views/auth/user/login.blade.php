@@ -1,89 +1,55 @@
 <!DOCTYPE html>
+<html lang="vi">
 
 <head>
-    <title>Trang quản lý Admin Web</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-    <meta name="keywords"
-        content="Visitors Responsive web template, Bootstrap Web Templates, Flat Web Templates, Android Compatible web template, 
-Smartphone Compatible web template, free webdesigns for Nokia, Samsung, LG, SonyEricsson, Motorola web design" />
-    <script type="application/x-javascript">
-    addEventListener("load", function() {
-        setTimeout(hideURLbar, 0);
-    }, false);
-
-    function hideURLbar() {
-        window.scrollTo(0, 1);
-    }
-    </script>
-    <!-- bootstrap-css -->
-    <link rel="stylesheet" href="{{ asset('backend/css/bootstrap.min.css') }}">
-    <!-- //bootstrap-css -->
-    <!-- Custom CSS -->
-    <link href="{{ asset('backend/css/login.css') }}" rel='stylesheet' type='text/css' />
-    <!-- font CSS -->
-    <link
-        href='//fonts.googleapis.com/css?family=Roboto:400,100,100italic,300,300italic,400italic,500,500italic,700,700italic,900,900italic'
-        rel='stylesheet' type='text/css'>
-    <!-- font-awesome icons -->
-    <link rel="stylesheet" href="{{ asset('backendcss/font.css') }}" type="text/css" />
-    <link href="{{ asset('backend/css/font-awesome.css') }}" rel="stylesheet">
-    <!-- //font-awesome icons -->
-    <script src="{{ asset('backend/js/jquery2.0.3.min.js') }}"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Đăng nhập quản trị · PhoHoaViet</title>
+    <link rel="icon" href="{{ versionResource('favicon.ico') }}" sizes="any">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ versionResource('assets/client/styles/app.css') }}">
 </head>
 
-<body>
-    <div class="w3layouts-main">
-        <h2>Đăng nhập</h2>
-        @if (session('error'))
-            <div class="alert alert-danger">{!! session('error') !!}</div>
-        @endif
-
-        <form action="{{ route('admin.login.submit') }}" method="post">
-            @csrf
-            <div class="form-group">
-                <input type="text" class="input-control" name="email" placeholder="Điền E-Mail"
-                    required="">
-            </div>
-            <div class="form-group">
-                <input type="password" class="input-control" name="password" placeholder="Điền Password"
-                    required="" id="password_login">
-            </div>
-            <div class="row ">
-                <div class="col-lg-12">
-                    <i class="fa-styling fa fa-eye-slash " id="toggleEye"></i>
+<body class="os-bg-grid">
+    <div class="os-admin-login">
+        <div class="os-card" style="width:100%; max-width:420px;">
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:22px;">
+                <img src="{{ versionResource('assets/images/logo/phohoaviet-logo.png') }}" alt="PhoHoaViet" width="44" height="44">
+                <div>
+                    <div class="os-brand-name">PhoHoa<span>Viet</span></div>
+                    <span class="os-badge os-badge-bear" style="margin-top:4px;">Quản trị</span>
                 </div>
             </div>
-            <span><input type="checkbox" />Nhớ lần đăng nhập tới</span>
-            <h6><a href="#">Quên mật khẩu</a></h6>
-            <button type="submit" class="primary-btn-submit">Đăng nhập</button>
-        </form>
-        <!-- <p>Don't Have an Account ?<a href="registration.html">Create an account</a></p> -->
+            <h1 style="font-size:24px; font-weight:800; margin-bottom:6px;">Đăng nhập quản trị</h1>
+            <p class="text-muted" style="margin-bottom:22px; font-size:14px;">Chỉ dành cho quản trị viên.</p>
+
+            @if (session('error'))
+                <div class="os-alert os-alert-error"><span>{{ session('error') }}</span></div>
+            @endif
+
+            <form action="{{ route('admin.login.submit') }}" method="POST">
+                @csrf
+                <div class="os-field">
+                    <label class="os-label" for="email">Email</label>
+                    <input class="os-input" type="email" id="email" name="email" value="{{ old('email') }}" autocomplete="username" required autofocus>
+                    @error('email')
+                        <span class="os-error">{{ $message }}</span>
+                    @enderror
+                </div>
+                <div class="os-field">
+                    <label class="os-label" for="password">Mật khẩu</label>
+                    <input class="os-input" type="password" id="password" name="password" autocomplete="current-password" required>
+                </div>
+                <label class="os-check" style="margin-bottom:18px;">
+                    <input type="checkbox" name="remember" value="1"> <span>Ghi nhớ đăng nhập</span>
+                </label>
+                <button type="submit" class="os-btn os-btn-primary os-btn-lg os-btn-block">Đăng nhập</button>
+            </form>
+        </div>
     </div>
-    <script src="{{ asset('backend/js/bootstrap.js') }}"></script>
-    <script src="{{ asset('backend/js/jquery.dcjqaccordion.2.7.js') }}"></script>
-    <script src="{{ asset('backend/js/scripts.js') }}"></script>
-    <script src="{{ asset('backend/js/jquery.slimscroll.js') }}"></script>
-    <script src="{{ asset('backend/js/jquery.nicescroll.js') }}"></script>
-    <!--[if lte IE 8]><script language="javascript" type="text/javascript" src="js/flot-chart/excanvas.min.js"></script><![endif]-->
-    <script src="{{ asset('backend/js/jquery.scrollTo.js') }}"></script>
 </body>
-<script type="text/javascript">
-    $(document).ready(function() {
-        setTimeout(function() {
-            $('.alert-success').fadeOut('fast');
-        }, 3000);
-    });
-
-    const toggleEye = document.querySelector("#toggleEye");
-    const password_login = document.querySelector("#password_login");
-
-    toggleEye.addEventListener("click", function() {
-        const type = password_login.getAttribute("type") === "password" ? "text" : "password";
-        password_login.setAttribute("type", type);
-        this.classList.toggle("fa-eye");
-        this.classList.toggle("fa-eye-slash");
-    });
-</script>
 
 </html>

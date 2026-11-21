@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\UserAuthController;
+use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Auth\ClientAuthController;
 use App\Http\Controllers\Auth\ClientPasswordController;
 use App\Http\Controllers\Client\ClientProfileController;
@@ -150,13 +151,21 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
     // 2.2 Đã đăng nhập Admin (Tuyệt mật)
     Route::middleware('auth:web')->group(function () {
-        Route::get('/dashboard', [UserAuthController::class, 'dashboard'])->name('dashboard');
+        Route::get('/', fn () => redirect()->route('admin.dashboard'));
+        Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
 
-        // Phân hệ duyệt Khách hàng
+        // Khách hàng
         Route::prefix('clients')->name('clients.')->group(function () {
-            Route::get('/all', [UserAuthController::class, 'allClients'])->name('index');
-            Route::put('/{id}/update-status', [UserAuthController::class, 'updateStatus'])->name('update_status');
+            Route::get('/all', [AdminController::class, 'clients'])->name('index');
+            Route::get('/export', [AdminController::class, 'exportClients'])->name('export');
+            Route::get('/{id}', [AdminController::class, 'showClient'])->whereNumber('id')->name('show');
+            Route::post('/{id}/toggle-ban', [AdminController::class, 'toggleBan'])->whereNumber('id')->name('toggle_ban');
+            Route::post('/{id}/toggle-vip', [AdminController::class, 'toggleVip'])->whereNumber('id')->name('toggle_vip');
+            Route::post('/{id}/resend-verification', [AdminController::class, 'resendVerification'])->whereNumber('id')->name('resend_verification');
         });
+
+        // Thanh toán
+        Route::get('/orders', [AdminController::class, 'orders'])->name('orders');
 
         Route::post('/logout', [UserAuthController::class, 'logout'])->name('logout');
     });
