@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Plans;
+
 use Illuminate\Http\Request;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -23,51 +25,17 @@ class HomeController extends Controller
      */
     public function index()
     {
-        $plans = [
-            [
-                'name' => 'Quarterly Flow',
-                'price' => '$120',
-                'breakdown' => 'Just $40 per month',
-                'id' => config('services.stripe.price_quarterly'),
-            ],
-            [
-                'name' => 'Semi-Annual Flow',
-                'price' => '$210',
-                'breakdown' => 'Save 12% - Just $35 per month',
-                'id' => config('services.stripe.price_semi_annual'),
-                'popular' => true,
-            ],
-            [
-                'name' => 'Annual Flow',
-                'price' => '$360',
-                'breakdown' => 'Save 25% - Just $30 per month',
-                'id' => config('services.stripe.price_annual'),
-            ],
-        ];
+        $plans = Plans::all();
+        $features = Plans::features();
 
-        $features = [
-            'Live Option Flow Scanner',
-            'Gamma Levels & Block Alerts',
-            'Institutional Data Feed',
-            'Option Chain Imbalance, Pressure & GEX analysis',
-            'Estimated Hedge Shares',
-        ];
-        $currentPlanId = null;
-        if (Auth::guard('client')->check()) {
-            $client = Auth::guard('client')->user();
-            $currentPlanId = $client->subscription('default') ? $client->subscription('default')->stripe_price : null;
-        }
+        /** @var \App\Models\Client|null $client */
+        $client = Auth::guard('client')->user();
+        // Chỉ tính gói còn hiệu lực (đang trả phí / dùng thử / đã hủy nhưng chưa hết kỳ)
+        $hasSubscription = $client && $client->subscribed('default');
+        $currentPlanId = $hasSubscription ? $client->subscription('default')->stripe_price : null;
+        $isVip = $client && $client->is_vip;
+        $canStartTrial = !$client || Plans::canStartTrial($client);
 
-        // $currentPlanId = null;
-        // if (Auth::guard('client')->check()) {
-        //     $user = Auth::guard('client')->user();
-        //     $subscription = $user->subscription('default');
-
-        //     if ($subscription && $subscription->valid()) {
-        //         $currentPlanId = $subscription->stripe_price;
-        //     }
-        // }
-
-        return view('pages.client.home', compact('plans', 'features', 'currentPlanId'));
+        return view('pages.client.home', compact('plans', 'features', 'currentPlanId', 'hasSubscription', 'isVip', 'canStartTrial'));
     }
 }

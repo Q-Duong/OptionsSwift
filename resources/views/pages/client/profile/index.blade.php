@@ -1,9 +1,6 @@
 @extends('layouts.default')
-@section('title', 'Account & Billing - ')
-
-@push('css')
-    <link rel="stylesheet" href="{{ versionResource('assets/client/styles/profile.css') }}" type="text/css" as="style" />
-@endpush
+@section('title', 'Account & Billing')
+@section('robots', 'noindex, nofollow')
 
 @section('content')
     @include('layouts.section.client.dashboard_header')
@@ -12,84 +9,53 @@
         // ĐỌC THÔNG TIN TỪ CASHIER & DATABASE
         $client = Auth::guard('client')->user();
         $subscription = $client->subscription('default');
-
-        // Trích xuất cờ VIP
         $isVip = $client->is_vip ?? false;
 
-        // Khởi tạo các trạng thái mặc định
         $statusText = 'NO ACTIVE PLAN';
-        $statusClass = '';
+        $statusClass = 'os-badge-bear';
         $showUpgradeBtn = true;
         $nextBillingDate = 'None';
         $planName = 'Pro Plan';
+        $plan = null;
 
-        // Các cờ (flags) để điều khiển giao diện
-        $isOnTrial = false;
-        $isCancelled = false;
-        $isOnGracePeriod = false;
-        $isActive = false;
+        $isOnTrial = $isCancelled = $isOnGracePeriod = $isActive = false;
 
         if ($subscription) {
             $isOnTrial = $subscription->onTrial();
             $isCancelled = $subscription->canceled();
             $isOnGracePeriod = $subscription->onGracePeriod();
             $isActive = $subscription->active();
-
-            $annualPrice = config('services.stripe.price_annual');
-            $semiPrice = config('services.stripe.price_semi_annual');
-            $quarterlyPrice = config('services.stripe.price_quarterly');
-
-            if ($annualPrice !== '' && $subscription->hasPrice($annualPrice)) {
-                $planName = 'Annual Flow';
-            } elseif ($semiPrice !== '' && $subscription->hasPrice($semiPrice)) {
-                $planName = 'Semi-Annual Flow';
-            } elseif ($quarterlyPrice !== '' && $subscription->hasPrice($quarterlyPrice)) {
-                $planName = 'Quarterly Flow';
-            } else {
-                $planName = 'PRO PLAN';
-            }
+            // Tên gói lấy từ App\Support\Plans (gồm cả gói giá cũ)
+            $plan = \App\Support\Plans::find($subscription->stripe_price);
+            $planName = $plan['name'] ?? 'PRO PLAN';
         }
 
-        // XỬ LÝ LOGIC HIỂN THỊ BADGE (ƯU TIÊN VIP LÊN ĐẦU)
+        // Badge trạng thái (ưu tiên VIP)
         if ($isVip) {
-            $statusText = 'LIFETIME VIP';
-            $statusClass = 'status-vip';
-            $showUpgradeBtn = false;
+            [$statusText, $statusClass, $showUpgradeBtn] = ['LIFETIME VIP', 'os-badge-gold', false];
         } elseif ($isCancelled && $isOnGracePeriod) {
-            $statusText = 'CANCELING SOON';
-            $statusClass = 'status-grace';
-            $showUpgradeBtn = false;
+            [$statusText, $statusClass, $showUpgradeBtn] = ['CANCELING SOON', 'os-badge-warn', false];
         } elseif ($isOnTrial) {
-            $statusText = 'FREE TRIAL';
-            $statusClass = 'status-trial';
-            $showUpgradeBtn = false;
+            [$statusText, $statusClass, $showUpgradeBtn] = ['FREE TRIAL', 'os-badge-info', false];
         } elseif ($isActive) {
-            $statusText = strtoupper($planName);
-            $statusClass = 'status-pro';
-            $showUpgradeBtn = false;
+            [$statusText, $statusClass, $showUpgradeBtn] = [strtoupper($planName), 'os-badge-bull', false];
         }
 
-        // XỬ LÝ LOGIC NGÀY TÍNH PHÍ (ƯU TIÊN VIP)
+        // Ngày tính phí tiếp theo
         if ($isVip) {
-            $nextBillingDate = 'Never Expires';
+            $nextBillingDate = 'Never expires';
         } elseif ($isOnTrial) {
             $nextBillingDate = $subscription->trial_ends_at->format('M d, Y');
         } elseif ($isCancelled && !$isOnGracePeriod) {
             $nextBillingDate = 'None';
         } elseif ($isActive) {
-            try {
-                $upcomingInvoice = $client->upcomingInvoice();
-                $nextBillingDate = $upcomingInvoice
-                    ? \Carbon\Carbon::parse($upcomingInvoice->created)->format('M d, Y')
-                    : 'Auto-renews via Stripe';
-            } catch (\Exception $e) {
-                $nextBillingDate = 'Auto-renews via Stripe';
-            }
+            $period = \App\Support\PlanChange::currentPeriodEnd($subscription);
+            $nextBillingDate = $period ? $period->format('M d, Y') : 'Auto-renews via Stripe';
         }
 
-        // TÍNH TOÁN SỐ DƯ TÍN DỤNG (CREDIT) TỪ STRIPE
+        // Số dư tín dụng trên Stripe (vd: tiền thừa khi đổi gói)
         $creditBalance = 0;
-        if ($client->hasStripeId()) {
+        if ($client->hasStripeId() && !$isVip) {
             try {
                 $customer = $client->asStripeCustomer();
                 if ($customer->balance < 0) {
@@ -101,219 +67,253 @@
         }
     @endphp
 
-    @if (session('success'))
-        <div class="alert-success-inline">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="20 6 9 17 4 12"></polyline>
-            </svg>
-            {{ session('success') }}
-        </div>
-    @endif
-
-    @if (!$client->hasVerifiedEmail())
-        <div class="alert-glass-banner">
-            <div class="alert-glass-content">
-                <div class="alert-glass-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z">
-                        </path>
-                        <line x1="12" y1="9" x2="12" y2="13"></line>
-                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                    </svg>
+    <div class="os-app">
+        <div class="os-container">
+            <div class="os-app-head">
+                <div>
+                    <span class="os-eyebrow">Account</span>
+                    <h1>Account &amp; billing</h1>
+                    <p>Your profile, subscription status and payment history.</p>
                 </div>
-                <div class="alert-glass-text">
-                    <b>ACTION REQUIRED:</b> Your email (<b>{{ $client->email }}</b>) is unverified.
-                    <br>
-                    Please authenticate to unlock full features and proceed to checkout.
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    @if ($client->stripe_id && !$isVip)
+                        <a href="{{ route('client.billing_portal') }}" class="os-btn os-btn-ghost os-btn-sm">Payment method &amp; invoices</a>
+                    @endif
+                    <a href="{{ route('client.pricing') }}" class="os-btn os-btn-primary os-btn-sm">Manage plan</a>
                 </div>
             </div>
 
-            <form action="{{ route('verification.send') }}" method="POST" style="margin: 0;" id="formResendEmail">
-                @csrf
-                <button type="submit" class="btn-glass-resend" id="btnResendEmail">
-                    <span class="btn-spinner" id="spinnerResend"></span>
-                    <span id="textResend">Resend</span>
-                </button>
-            </form>
-        </div>
-    @endif
-
-    <div class="profile-container">
-        <div class="profile-sidebar">
-            <div class="card-box" style="margin-bottom: 30px;">
-                <div class="card-title">
-                    Account Details
-                    <span class="status-badge {{ $statusClass }}">{{ $statusText }}</span>
+            @if (session('success'))
+                <div class="os-alert os-alert-success">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span>{{ session('success') }}</span>
                 </div>
-
-                <div class="info-group">
-                    <label>Full Name</label>
-                    <div class="info-val">{{ $client->name }}</div>
+            @endif
+            @if (session('warning'))
+                <div class="os-alert os-alert-warn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    <span>{{ session('warning') }}</span>
                 </div>
+            @endif
 
-                <div class="info-group">
-                    <label>Email Address</label>
-                    <div class="info-val">{{ $client->email }}</div>
+            @if (!$client->hasVerifiedEmail())
+                <div class="os-alert os-alert-warn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    <span><strong>Action required:</strong> your email <strong>{{ $client->email }}</strong> is not verified yet. Verify it to unlock checkout.</span>
+                    <form action="{{ route('verification.send') }}" method="POST" id="formResendEmail" class="os-alert-actions">
+                        @csrf
+                        <button type="submit" class="os-btn os-btn-ghost os-btn-sm" id="btnResendEmail">
+                            <span class="btn-spinner" id="spinnerResend"></span>
+                            <span id="textResend">Resend link</span>
+                        </button>
+                    </form>
                 </div>
+            @endif
 
-                <div class="info-group mt-3">
-                    <label>Access Status</label>
-                    <div class="info-val">
-                        @if ($isVip)
-                            <div class="vip-text-glow">VIP SPONSOR</div>
-                            <div style="color: #a0aab2; font-size: 13px; font-style: italic; line-height: 1.4;">
-                                Complimentary lifetime access.<br>No billing required.
-                            </div>
-                        @elseif ($isCancelled && $isOnGracePeriod)
-                            <div style="color: #ff9800; font-weight: bold; margin-bottom: 4px; font-size: 12px;">CANCELED
-                                (GRACE PERIOD)</div>
-                            <div style="color: #a0aab2; font-size: 13px; font-style: italic; line-height: 1.4;">
-                                You have canceled your subscription.<br>Access remains active until
-                                <strong style="color:#fff;">
-                                    {{ $client->subscription('default')->ends_at->format('M d, Y') }}
-                                </strong>.
-                            </div>
-                        @elseif($isOnTrial)
-                            <div style="color: #00ff66; font-weight: bold; margin-bottom: 4px; font-size: 12px;">TRIAL
-                                ACTIVE</div>
-                            <div style="color: #a0aab2; font-size: 13px; font-style: italic; line-height: 1.4;">
-                                Upgrades to <strong style="color:#fff;">{{ $planName }}</strong> after trial
-                                ends.<br>You will not be charged until then.
-                            </div>
-                        @elseif($isActive && !$isCancelled)
-                            <div style="color: #00ff66; font-weight: bold;">Auto-renews via Stripe</div>
-                        @else
-                            <div style="color: #ff4d4d; font-weight: bold;">Expired / No Plan</div>
-                        @endif
+            <div class="os-profile">
+                {{-- Thông tin tài khoản --}}
+                <div class="os-card">
+                    <div class="os-card-title">
+                        Account details
+                        <span class="os-badge {{ $statusClass }}">{{ $statusText }}</span>
                     </div>
-                </div>
 
-                <div class="info-group mt-3">
-                    @if ($isVip)
-                        <label>Expiration Date</label>
-                        <div class="info-val" style="color: #ffc107; font-weight: bold; font-size: 16px;">
-                            {{ $nextBillingDate }}
+                    <div class="os-kv">
+                        <div>
+                            <label>Full name</label>
+                            {{-- Sửa tên tại chỗ --}}
+                            <details class="os-inline-edit" {{ $errors->profile->any() ? 'open' : '' }}>
+                                <summary><span class="val">{{ $client->name }}</span> <span class="os-link" style="font-size:13px;">Edit</span></summary>
+                                <form action="{{ route('client.profile.update') }}" method="POST" class="os-inline-form">
+                                    @csrf
+                                    <input class="os-input" type="text" name="name" value="{{ old('name', $client->name) }}" maxlength="255" autocomplete="name" required>
+                                    <button type="submit" class="os-btn os-btn-primary os-btn-sm">Save</button>
+                                    <button type="button" class="os-btn os-btn-ghost os-btn-sm" data-close-details>Cancel</button>
+                                </form>
+                                @if ($errors->profile->has('name'))
+                                    <span class="os-error">{{ $errors->profile->first('name') }}</span>
+                                @endif
+                            </details>
                         </div>
-                    @elseif ($isCancelled && $isOnGracePeriod)
-                        <label>Expires On</label>
-                        <div class="info-val" style="color: #ff9800; font-weight: bold; font-size: 16px;">
-                            {{ $client->subscription('default')->ends_at->format('M d, Y') }}
+                        <div>
+                            <label>Email</label>
+                            <div class="val">{{ $client->email }}
+                                @if ($client->hasVerifiedEmail())
+                                    <span class="os-badge os-badge-bull" style="margin-left:6px;">Verified</span>
+                                @endif
+                            </div>
                         </div>
-                    @else
-                        <label>Next Billing Date</label>
-                        <div class="info-val" style="color: #fff; font-weight: bold; font-size: 16px;">
-                            {{ $nextBillingDate }}
+                        <div>
+                            <label>Member since</label>
+                            <div class="val">{{ $client->created_at?->format('M d, Y') }}</div>
                         </div>
+                        @if (!$isVip)
+                            <div>
+                                <label>Payment method</label>
+                                @if ($card)
+                                    <div class="val mono">{{ strtoupper($card['brand'] ?? 'Card') }} •••• {{ $card['last4'] }}</div>
+                                @else
+                                    <div class="val text-muted">No card on file</div>
+                                @endif
+                                @if ($client->stripe_id)
+                                    <a href="{{ route('client.billing_portal') }}" class="os-link" style="font-size:13px;">Update card</a>
+                                @endif
+                            </div>
+                        @endif
+                        <div>
+                            <label>Access status</label>
+                            @if ($isVip)
+                                <div class="val text-gold" style="font-weight:700;">VIP sponsor</div>
+                                <div class="hint">Complimentary lifetime access. No billing required.</div>
+                            @elseif ($isCancelled && $isOnGracePeriod)
+                                <div class="val" style="color:var(--warn); font-weight:700;">Canceled — active until period end</div>
+                                <div class="hint">You can resume from Manage plan before {{ $subscription->ends_at->format('M d, Y') }}.</div>
+                            @elseif ($isOnTrial)
+                                <div class="val text-bull" style="font-weight:700;">Trial active</div>
+                                <div class="hint">{{ $planName }} starts when the trial ends. You won't be charged until then.</div>
+                            @elseif ($isActive && !$isCancelled)
+                                <div class="val text-bull" style="font-weight:700;">Active · auto-renews</div>
+                                <div class="hint">{{ $planName }} @if ($plan) ({{ $plan['price'] }} / {{ $plan['duration'] }}) @endif</div>
+                            @else
+                                <div class="val text-bear" style="font-weight:700;">Expired / no plan</div>
+                            @endif
+                        </div>
+                        <div>
+                            @if ($isVip)
+                                <label>Expiration</label>
+                                <div class="val big text-gold">{{ $nextBillingDate }}</div>
+                            @elseif ($isCancelled && $isOnGracePeriod)
+                                <label>Expires on</label>
+                                <div class="val big" style="color:var(--warn);">{{ $subscription->ends_at->format('M d, Y') }}</div>
+                            @else
+                                <label>{{ $isOnTrial ? 'First charge' : 'Next billing date' }}</label>
+                                <div class="val big">{{ $nextBillingDate }}</div>
+                            @endif
+                        </div>
+                    </div>
+
+                    @if ($creditBalance > 0)
+                        <div class="os-credit">
+                            <strong style="color:var(--bull);">Account credit:</strong> you have <b>${{ number_format($creditBalance, 2) }}</b> credit.
+                            It will be applied automatically to your next invoice.
+                        </div>
+                    @endif
+
+                    @if ($showUpgradeBtn)
+                        <a href="{{ route('client.pricing') }}" class="os-btn os-btn-primary os-btn-block" style="margin-top:24px;">Choose a plan</a>
                     @endif
                 </div>
 
-                @if ($creditBalance > 0 && !$isVip)
-                    <div
-                        style="background-color: rgba(34, 197, 94, 0.05); border: 1px solid rgba(34, 197, 94, 0.15); border-left: 4px solid #22c55e; padding: 16px; border-radius: 15px; margin-top: 24px; margin-bottom: 24px; display: flex; flex-direction: column; gap: 8px;">
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <svg style="width: 20px; height: 20px; color: #22c55e;" fill="none" stroke="currentColor"
-                                viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7">
-                                </path>
-                            </svg>
-                            <h4
-                                style="color: #22c55e; font-size: 0.95rem; font-weight: 600; margin: 0; letter-spacing: 0.5px;">
-                                GRAND OPENING PROMO APPLIED
-                            </h4>
+                {{-- Lịch sử thanh toán --}}
+                <div class="os-card">
+                    <div class="os-card-title">Billing history</div>
+
+                    @if ($orders->isEmpty())
+                        <div class="os-empty">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 1 .7V2l-1 .7-3-2-3 2-3-2-3 2-3-2z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                            <p>No billing history yet.</p>
                         </div>
-                        <p style="color: #94a3b8; font-size: 0.85rem; margin: 0; line-height: 1.6;">
-                            You have a <strong
-                                style="color: #f8fafc; font-weight: 700; font-size: 0.9rem;">${{ number_format($creditBalance, 2) }}</strong>
-                            credit balance. Your next renewal will be automatically covered by this credit. <span
-                                style="color: #22c55e; font-weight: 500;">No charge will be made to your card.</span>
-                        </p>
-                    </div>
-                @endif
-
-                @if ($showUpgradeBtn)
-                    <div style="margin-top: 30px;">
-                        <a href="{{ route('client.pricing') }}"
-                            style="display: block; text-align: center; background: #59ea1e; color: #000; padding: 12px; border-radius: 10px; text-decoration: none; font-weight: bold; text-transform: uppercase;">
-                            🚀 Upgrade To Pro
-                        </a>
-                    </div>
-                @endif
-
-            </div>
-        </div>
-
-        <div class="billing-history">
-            <div class="card-box">
-                <div class="card-title">Billing History</div>
-
-                @if ($orders->isEmpty())
-                    <div style="text-align: center; padding: 40px 20px; color: #a0aab2;">
-                        <div style="font-size: 40px; margin-bottom: 10px;">🧾</div>
-                        <p>You don't have any billing history yet.</p>
-                    </div>
-                @else
-                    <div class="table-responsive">
-                        <table class="billing-table">
-                            <thead>
-                                <tr>
-                                    <th>Order Code</th>
-                                    <th>Plan</th>
-                                    <th>Amount</th>
-                                    <th>Date</th>
-                                    <th>Status</th>
-                                    <th>Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($orders as $order)
+                    @else
+                        <div class="os-table-wrap">
+                            <table class="os-table">
+                                <thead>
                                     <tr>
-                                        <td style="font-family: monospace;">{{ $order->order_code }}</td>
-                                        <td style="text-transform: capitalize; font-weight: bold;">{{ $order->plan_type }}
-                                        </td>
-                                        <td style="color: #fff; font-weight: bold;">
-                                            @if ($order->amount < 0)
-                                                <span
-                                                    style="color: #22c55e;">-${{ number_format(abs($order->amount), 2) }}</span>
-                                            @else
-                                                ${{ number_format($order->amount, 2) }}
-                                            @endif
-                                        </td>
-                                        <td>{{ $order->created_at->format('M d, Y') }}</td>
-                                        <td>
-                                            @if ($order->amount <= 0)
-                                                <span class="bill-status bill-credited">Credited</span>
-                                            @elseif (in_array(strtolower($order->status), ['paid', 'completed', 'succeeded']))
-                                                <span class="bill-status bill-paid">Paid</span>
-                                            @else
-                                                <span class="bill-status bill-pending">Pending</span>
-                                            @endif
-                                        </td>
-                                        <td>
-                                            @if ($order->amount <= 0 || in_array(strtolower($order->status), ['paid', 'completed', 'succeeded']))
-                                                <span style="color: #a0aab2; font-size: 12px;">-</span>
-                                            @else
-                                                <a href="{{ url('/pricing') }}" class="btn-action"
-                                                    style="border: 1px solid #ff9800; color: #ff9800; padding: 4px 12px; border-radius: 6px; text-decoration: none; font-size: 12px; transition: 0.3s;">Buy
-                                                    Plan</a>
-                                            @endif
-                                        </td>
+                                        <th>Date</th>
+                                        <th>Plan</th>
+                                        <th>Amount</th>
+                                        <th>Status</th>
+                                        <th>Reference</th>
                                     </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                @endif
+                                </thead>
+                                <tbody>
+                                    @foreach ($orders as $order)
+                                        @php $status = strtolower($order->status); @endphp
+                                        <tr>
+                                            <td>{{ $order->created_at->format('M d, Y') }}</td>
+                                            <td style="color:var(--text);">{{ $order->plan_type }}</td>
+                                            <td class="amt">
+                                                @if ($order->amount < 0)
+                                                    <span class="text-bull">-${{ number_format(abs($order->amount), 2) }}</span>
+                                                @else
+                                                    ${{ number_format($order->amount, 2) }}
+                                                @endif
+                                            </td>
+                                            <td>
+                                                @if ($status === 'failed')
+                                                    <span class="os-badge os-badge-bear">Failed</span>
+                                                @elseif ($order->amount <= 0)
+                                                    <span class="os-badge os-badge-info">Credited</span>
+                                                @elseif (in_array($status, ['paid', 'completed', 'succeeded']))
+                                                    <span class="os-badge os-badge-bull">Paid</span>
+                                                @else
+                                                    <span class="os-badge os-badge-warn">Pending</span>
+                                                @endif
+                                            </td>
+                                            <td class="code">
+                                                @if ($status === 'failed' && $client->stripe_id)
+                                                    <a href="{{ route('client.billing_portal') }}" class="os-link">Update card</a>
+                                                @else
+                                                    {{ $order->order_code }}
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
+                </div>
             </div>
+
+            {{-- Bảo mật: đổi mật khẩu --}}
+            {{-- Mặc định thu gọn; bấm "Change password" mới mở form. Có lỗi đổi mật khẩu thì tự mở để khách thấy lỗi. --}}
+            <details class="os-card os-security" style="margin-top:20px;" id="security" {{ $errors->password->any() ? 'open' : '' }}>
+                <summary class="os-security-head">
+                    <div>
+                        <div style="font-size:16px; font-weight:700;">Security</div>
+                        <div class="text-muted" style="font-size:13.5px; margin-top:4px;">
+                            Password <span class="mono" style="letter-spacing:2px; color:var(--text-2);">••••••••</span>
+                        </div>
+                    </div>
+                    <span class="os-btn os-btn-ghost os-btn-sm os-security-toggle">
+                        <span class="when-closed">Change password</span>
+                        <span class="when-open">Cancel</span>
+                    </span>
+                </summary>
+                <form action="{{ route('client.profile.password') }}" method="POST" class="os-security-form" id="formChangePassword" style="margin-top:22px;">
+                    @csrf
+                    <div class="os-field">
+                        <label class="os-label" for="current_password">Current password</label>
+                        <input class="os-input" type="password" id="current_password" name="current_password" autocomplete="current-password" required>
+                        @if ($errors->password->has('current_password'))
+                            <span class="os-error">{{ $errors->password->first('current_password') }}</span>
+                        @endif
+                    </div>
+                    <div class="os-field">
+                        <label class="os-label" for="new_password">New password</label>
+                        <input class="os-input" type="password" id="new_password" name="password" placeholder="Create a strong password" autocomplete="new-password" required>
+                        @include('layouts.section.client.password_rules', ['for' => 'new_password'])
+                        @if ($errors->password->has('password'))
+                            <span class="os-error">{{ $errors->password->first('password') }}</span>
+                        @endif
+                    </div>
+                    <div class="os-field">
+                        <label class="os-label" for="new_password_confirmation">Confirm new password</label>
+                        <input class="os-input" type="password" id="new_password_confirmation" name="password_confirmation" autocomplete="new-password" required>
+                    </div>
+                    <div>
+                        <button type="submit" class="os-btn os-btn-primary" id="btnChangePassword">
+                            <span class="auth-spinner"></span>
+                            <span class="btn-text">Change password</span>
+                        </button>
+                        <a href="{{ route('password.request') }}" class="os-link" style="font-size:13px; margin-left:14px;">Forgot your current password?</a>
+                    </div>
+                </form>
+            </details>
         </div>
     </div>
 @endsection
 
 @push('js')
-    <script type="text/javascript" defer>
-        const optionChainBaseUrl = "{{ route('html.secure', 'option_chain') }}";
-    </script>
     <script src="{{ versionResource('assets/client/js/main.js') }}"></script>
 @endpush

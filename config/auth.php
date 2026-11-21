@@ -111,6 +111,14 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
+
+        // Quên mật khẩu cho khách hàng (guard client). Link hết hạn sau 60 phút, mỗi email chỉ gửi lại sau 60 giây.
+        'clients' => [
+            'provider' => 'clients',
+            'table' => 'password_resets',
+            'expire' => 60,
+            'throttle' => 60,
+        ],
     ],
 
     /*

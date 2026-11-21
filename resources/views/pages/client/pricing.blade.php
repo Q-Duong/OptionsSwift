@@ -1,290 +1,329 @@
 @extends('layouts.default')
-@section('title', 'Manage Plan & Pricing - ')
-@push('css')
-    <link rel="stylesheet" href="{{ versionResource('assets/client/styles/pricing.css') }}" type="text/css" as="style" />
-@endpush
+@section('title', 'Manage Plan & Pricing')
+@section('robots', 'noindex, nofollow')
+
+@php
+    $user = Auth::guard('client')->user();
+    $hasSubscription = $user && $user->subscribed('default');
+    $subscription = $hasSubscription ? $user->subscription('default') : null;
+    $onGracePeriod = $hasSubscription && $subscription->onGracePeriod();
+    $onTrial = $hasSubscription && $subscription->onTrial();
+    $trialDays = \App\Support\Plans::trialDays();
+
+    // 1. Gói đang dùng (tìm cả trong gói giá cũ)
+    $currentPlan = \App\Support\Plans::find($currentPlanId ?? null);
+    $currentMonths = $currentPlan['months'] ?? 0;
+    $popularFirst = fn ($plan) => (isset($plan['popular']) ? 100 : 0) + $plan['months'];
+
+    // 2. Tách theo số tháng (khớp logic App\Support\PlanChange):
+    //    - Nhiều tháng hơn  -> nâng gói, trừ tiền ngay
+    //    - Ít / bằng số tháng -> đổi vào cuối kỳ (hạ gói, hoặc gói giá cũ -> gói mới cùng thời hạn)
+    $higherPlans = [];
+    $lowerPlans = [];
+    if ($hasSubscription) {
+        $others = collect($plans)->where('id', '!=', $currentPlanId);
+        $higherPlans = $others->filter(fn ($plan) => $plan['months'] > $currentMonths)->sortByDesc($popularFirst)->all();
+        $lowerPlans = $others->filter(fn ($plan) => $plan['months'] <= $currentMonths)->sortByDesc('months')->all();
+    } else {
+        $higherPlans = collect($plans)->sortByDesc($popularFirst)->all();
+    }
+    $lowerTitle = collect($lowerPlans)->contains(fn ($p) => $p['months'] == $currentMonths) ? 'Change at renewal' : 'Lower plans';
+
+    $icon = [
+        'check' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+        'alert' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+        'clock' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+    ];
+@endphp
 
 @section('content')
     @include('layouts.section.client.dashboard_header')
 
-    @if (auth('client')->check() && auth('client')->user()->is_vip)
-        <!-- GIAO DIỆN DÀNH RIÊNG CHO VIP -->
-        <div
-            style="text-align: center; padding: 60px 20px; background: rgba(255, 193, 7, 0.05); border: 1px solid rgba(255, 193, 7, 0.2); border-radius: 16px; max-width: 600px; margin: 40px auto;">
-            <div style="margin-bottom: 25px; display: flex; justify-content: center;">
-                <svg width="64" height="64" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <defs>
-                        <linearGradient id="goldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#ffe55c" />
-                            <stop offset="50%" stop-color="#ffc107" />
-                            <stop offset="100%" stop-color="#cc9900" />
-                        </linearGradient>
-                        <filter id="glowCrown" x="-20%" y="-20%" width="140%" height="140%">
-                            <feGaussianBlur stdDeviation="3" result="blur" />
-                            <feComposite in="SourceGraphic" in2="blur" operator="over" />
-                        </filter>
-                    </defs>
+    <div class="os-app">
+        <div class="os-container" style="max-width: 960px;">
 
-                    <!-- Hình dáng vương miện -->
-                    <path filter="url(#glowCrown)"
-                        d="M4.5 17L3 6l5.5 4.5L12 4l3.5 6.5L21 6l-1.5 11h-15zM20 19c0 .55-.45 1-1 1H5c-.55 0-1-.45-1-1v-1h16v1z"
-                        fill="url(#goldGradient)" />
-                </svg>
-            </div>
-            <h2
-                style="color: #ffc107; margin-bottom: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: 2px;">
-                LIFETIME VIP ACCESS
-            </h2>
-            <p style="color: #a0aab2; font-size: 16px; line-height: 1.6; margin-bottom: 30px;">
-                You have been granted complimentary, unrestricted access to our platform.
-                There is no need to purchase any additional plans. Enjoy your lifetime privileges!
-            </p>
-            <a href="{{ route('dashboard') }}"
-                style="background: #ffc107; color: #000; padding: 12px 30px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 14px; text-transform: uppercase;">
-                Return to Dashboard
-            </a>
-        </div>
-    @else
-        <div class="manage-plan-container">
-            @if (session('error'))
-                <div class="alert-box"><strong>System Alert:</strong> {{ session('error') }}</div>
-            @endif
-            @if (session('warning'))
-                <div class="alert-box alert-warning">
-                    <strong>Notice:</strong> {{ session('warning') }}
+            @if ($user && $user->is_vip)
+                {{-- Khách VIP: không cần mua gói --}}
+                <div class="os-vip">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.5 17L3 6l5.5 4.5L12 4l3.5 6.5L21 6l-1.5 11h-15zM20 19c0 .55-.45 1-1 1H5c-.55 0-1-.45-1-1v-1h16v1z"/></svg>
+                    <h2>Lifetime VIP access</h2>
+                    <p>You have been granted complimentary, unrestricted access to PhoHoaViet. There is no need to purchase a plan — enjoy your lifetime privileges.</p>
+                    <a href="{{ route('dashboard') }}" class="os-btn os-btn-gold os-btn-lg">Open terminal</a>
                 </div>
-            @endif
+            @else
+                <div class="os-app-head">
+                    <div>
+                        <span class="os-eyebrow">Billing</span>
+                        <h1>Manage your plan</h1>
+                        <p>Upgrades apply immediately with credit for unused time. Downgrades apply at your next renewal.</p>
+                    </div>
+                    @if ($user && $user->stripe_id)
+                        <a href="{{ route('client.billing_portal') }}" class="os-btn os-btn-ghost os-btn-sm">Update payment method</a>
+                    @endif
+                </div>
 
-            <div class="header-text">
-                <h1>MANAGE YOUR <span>PLAN</span></h1>
-            </div>
+                {{-- Thông báo --}}
+                @if (session('success'))
+                    <div class="os-alert os-alert-success">{!! $icon['check'] !!}<span>{{ session('success') }}</span></div>
+                @endif
+                @if (session('error'))
+                    <div class="os-alert os-alert-error">{!! $icon['alert'] !!}<span>{{ session('error') }}</span></div>
+                @endif
+                @if (session('warning'))
+                    <div class="os-alert os-alert-warn">{!! $icon['alert'] !!}<span>{{ session('warning') }}</span></div>
+                @endif
 
-            @php
-                $user = Auth::guard('client')->check() ? Auth::guard('client')->user() : null;
-                $hasSubscription = $user && $user->subscribed('default');
-                $onGracePeriod = $hasSubscription && $user->subscription('default')->onGracePeriod();
+                {{-- Lịch đổi gói đã hẹn (đổi vào cuối kỳ) --}}
+                @if (!empty($pendingChange))
+                    <div class="os-alert os-alert-warn">
+                        {!! $icon['clock'] !!}
+                        <span>
+                            <strong>Scheduled change:</strong> your plan will switch to
+                            <strong>{{ $pendingChange['plan']['name'] }}</strong> ({{ $pendingChange['plan']['price'] }} / {{ $pendingChange['plan']['duration'] }}) on
+                            <strong>{{ $pendingChange['date']->format('M d, Y') }}</strong>.
+                        </span>
+                        <form method="POST" action="{{ route('client.subscription.cancel_change') }}" class="os-alert-actions">
+                            @csrf
+                            <button type="submit" class="os-btn os-btn-ghost os-btn-sm">Keep current plan</button>
+                        </form>
+                    </div>
+                @endif
 
-                $safeCurrentPlanId = $currentPlanId ?? null;
+                {{-- Dùng thử: chỉ cho khách chưa từng có gói --}}
+                @if (!$hasSubscription && !empty($canStartTrial))
+                    <div class="os-card" style="display:flex; align-items:center; justify-content:space-between; gap:20px; flex-wrap:wrap; margin-bottom:28px; border-color:rgba(63,240,138,.35);">
+                        <div>
+                            <span class="os-badge os-badge-bull">New account</span>
+                            <h3 style="font-size:20px; margin:12px 0 6px;">Try everything free for {{ $trialDays }} days</h3>
+                            <p class="text-muted" style="font-size:14px;">Card required · then {{ \App\Support\Plans::all()[0]['price'] }}/month · cancel anytime before the trial ends and you won't be charged.</p>
+                        </div>
+                        <form action="{{ route('client.checkout') }}" method="GET" class="form-pricing">
+                            <button type="submit" class="os-btn os-btn-primary os-btn-lg btn-trial">
+                                <span class="auth-spinner"></span>
+                                <span class="btn-text">Start {{ $trialDays }}-Day Free Trial</span>
+                            </button>
+                        </form>
+                    </div>
+                @endif
 
-                // 1. Lấy ra gói đang dùng
-                $currentPlan = collect($plans)->firstWhere('id', $safeCurrentPlanId);
-                $currentPriceValue = 0;
-                if ($currentPlan) {
-                    $currentPriceValue = floatval(preg_replace('/[^0-9.]/', '', $currentPlan['price']));
-                }
-
-                // 2. Tách mảng: Gói cao hơn (Higher Plans) và Gói thấp hơn (Lower Plans)
-                $higherPlans = [];
-                $lowerPlans = [];
-
-                if ($hasSubscription) {
-                    // Lọc gói đắt hơn và sắp xếp (Ưu tiên Popular -> Giá cao xuống thấp)
-                    $higherPlans = collect($plans)
-                        ->where('id', '!=', $safeCurrentPlanId)
-                        ->filter(function ($plan) use ($currentPriceValue) {
-                            return floatval(preg_replace('/[^0-9.]/', '', $plan['price'])) > $currentPriceValue;
-                        })
-                        ->sortByDesc(function ($plan) {
-                            $price = floatval(preg_replace('/[^0-9.]/', '', $plan['price']));
-                            return (isset($plan['popular']) ? 10000 : 0) + $price;
-                        })
-                        ->all();
-
-                    // Lọc gói rẻ hơn (Sắp xếp giá từ cao xuống thấp)
-                    $lowerPlans = collect($plans)
-                        ->where('id', '!=', $safeCurrentPlanId)
-                        ->filter(function ($plan) use ($currentPriceValue) {
-                            return floatval(preg_replace('/[^0-9.]/', '', $plan['price'])) < $currentPriceValue;
-                        })
-                        ->sortByDesc(function ($plan) {
-                            return floatval(preg_replace('/[^0-9.]/', '', $plan['price']));
-                        })
-                        ->all();
-                } else {
-                    // Khách chưa mua gói nào -> Gom hết vào 1 mảng chung
-                    $higherPlans = collect($plans)
-                        ->sortByDesc(function ($plan) {
-                            $price = floatval(preg_replace('/[^0-9.]/', '', $plan['price']));
-                            return (isset($plan['popular']) ? 10000 : 0) + $price;
-                        })
-                        ->all();
-                }
-            @endphp
-
-            @if ($hasSubscription && $currentPlan)
-                <div class="plan-section">
-                    <span class="section-title">Current Plan</span>
-                    <div class="plan-card-active">
-                        <div class="plan-info">
-                            <h3>{{ $currentPlan['name'] }}</h3>
-                            <p>{{ $currentPlan['breakdown'] }}</p>
-
-                            @if ($onGracePeriod)
-                                <span class="badge-cancel">Cancels on
-                                    {{ $user->subscription('default')->ends_at->format('M d, Y') }}</span>
-                            @else
-                                <span class="badge-active">Active</span>
-                            @endif
-
-                            <details class="feature-dropdown">
+                {{-- Gói hiện tại --}}
+                @if ($hasSubscription && $currentPlan)
+                    <div class="os-group-title">Current plan</div>
+                    <div class="os-plan-row current">
+                        <div>
+                            <h3>
+                                {{ $currentPlan['name'] }}
+                                @if ($onGracePeriod)
+                                    <span class="os-badge os-badge-warn">Cancels {{ $subscription->ends_at->format('M d, Y') }}</span>
+                                @elseif ($onTrial)
+                                    <span class="os-badge os-badge-info">Free trial · ends {{ $subscription->trial_ends_at->format('M d, Y') }}</span>
+                                @else
+                                    <span class="os-badge os-badge-bull"><span class="os-live-dot"></span> Active</span>
+                                @endif
+                                @if (!empty($currentPlan['legacy']))
+                                    <span class="os-badge">Legacy pricing</span>
+                                @endif
+                            </h3>
+                            <p class="desc">{{ $currentPlan['breakdown'] }}</p>
+                            <details class="os-benefits">
                                 <summary>View all benefits</summary>
-                                <ul class="feature-list-small">
+                                <ul>
                                     @foreach ($features as $feature)
                                         <li>{{ $feature }}</li>
                                     @endforeach
                                 </ul>
                             </details>
                         </div>
-
-                        <div class="plan-price-block">
-                            <div class="price">
-                                {{ $currentPlan['price'] }}
-                                <span
-                                    class="duration">/{{ str_replace(' ', '', $currentPlan['name'] == 'Quarterly Flow' ? '3 months' : ($currentPlan['name'] == 'Semi-Annual Flow' ? '6 months' : '12 months')) }}</span>
-                            </div>
-
-                            @if ($onGracePeriod)
-                                <form method="POST" action="{{ route('client.subscription.resume') }}"
-                                    id="formResumeSubscription" style="margin-top: 15px;">
-                                    @csrf
-                                    <button type="submit" id="btnResumeSubscription" class="btn-text-danger"
-                                        style="color: #22c55e; display: inline-flex; align-items: center; justify-content: center; border: none; background: transparent; padding: 0; cursor: pointer;">
-                                        <svg id="spinnerResume"
-                                            style="display: none; animation: spin 1s linear infinite; margin-right: 6px; height: 16px; width: 16px;"
-                                            xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                            <circle cx="12" cy="12" r="10" stroke="currentColor"
-                                                stroke-width="4" style="opacity: 0.25;"></circle>
-                                            <path fill="currentColor"
-                                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                                style="opacity: 0.75;"></path>
-                                        </svg>
-                                        <span class="btn-text" style="font-weight: inherit;">Resume Subscription</span>
-                                    </button>
-                                </form>
-                            @else
-                                <div style="margin-top: 15px;">
-                                    <button type="button" id="btnTriggerCancel" class="btn-text-danger"
-                                        style="border: none; background: transparent; padding: 0; cursor: pointer;">
-                                        Cancel Subscription
-                                    </button>
-
-                                    <form method="POST" action="{{ route('client.subscription.cancel') }}"
-                                        id="formCancelSubscription" style="display: none;">
+                        <div class="price">
+                            <b>{{ $currentPlan['price'] }}</b><span>/ {{ $currentPlan['duration'] }}</span>
+                            <div class="actions">
+                                @if ($onGracePeriod)
+                                    <form method="POST" action="{{ route('client.subscription.resume') }}" id="formResumeSubscription">
+                                        @csrf
+                                        <button type="submit" id="btnResumeSubscription" class="os-btn os-btn-primary os-btn-sm">
+                                            <span class="auth-spinner" id="spinnerResume"></span>
+                                            <span class="btn-text">Resume subscription</span>
+                                        </button>
+                                    </form>
+                                @else
+                                    <button type="button" id="btnTriggerCancel" class="os-btn os-btn-danger os-btn-sm">Cancel subscription</button>
+                                    <form method="POST" action="{{ route('client.subscription.cancel') }}" id="formCancelSubscription" style="display:none;">
                                         @csrf
                                     </form>
-                                </div>
-                            @endif
+                                @endif
+                            </div>
                         </div>
                     </div>
-                </div>
-            @endif
+                @endif
 
-            @if (count($higherPlans) > 0)
-                <div class="plan-section" style="{{ $hasSubscription ? 'margin-top: 50px;' : '' }}">
-                    <span class="section-title">{{ $hasSubscription ? 'HIGHER PLANS' : 'AVAILABLE PLANS' }}</span>
-
-                    <div class="plans-list">
-                        @foreach ($higherPlans as $plan)
-                            <div class="plan-card-option {{ isset($plan['popular']) ? 'is-popular' : '' }}">
-                                <div class="plan-info">
-                                    <h3>
-                                        {{ $plan['name'] }}
-                                        @if (isset($plan['popular']))
-                                            <span class="badge-tag badge-recommended">Recommended</span>
-                                        @endif
-                                        @if ($hasSubscription)
-                                            <span class="badge-tag badge-upgrade">Upgrade</span>
-                                        @endif
-                                    </h3>
-                                    <p>{{ $plan['breakdown'] }}</p>
-
-                                    <details class="feature-dropdown">
-                                        <summary>View all benefits</summary>
-                                        <ul class="feature-list-small">
-                                            @foreach ($features as $feature)
-                                                <li>{{ $feature }}</li>
-                                            @endforeach
-                                        </ul>
-                                    </details>
-                                </div>
-
-                                <div class="plan-price-block">
-                                    <div class="price">
-                                        {{ $plan['price'] }}
-                                        <span
-                                            class="duration">/{{ str_replace(' ', '', $plan['name'] == 'Quarterly Flow' ? '3 months' : ($plan['name'] == 'Semi-Annual Flow' ? '6 months' : '12 months')) }}</span>
-                                    </div>
-
-                                    <form action="{{ route('client.checkout') }}" method="GET" class="form-pricing"
-                                        style="margin-top: 15px;">
-                                        <input type="hidden" name="plan_type" value="{{ $plan['id'] }}">
-                                        <button type="submit" class="btn-pricing-neon">
-                                            <span class="auth-spinner"></span>
-                                            <span class="btn-text">
-                                                {{ $hasSubscription ? 'UPGRADE PLAN' : 'SUBSCRIBE NOW' }}
-                                            </span>
-                                        </button>
-                                    </form>
+                {{-- Gói nâng cấp / gói để mua mới --}}
+                @if (count($higherPlans) > 0)
+                    <div class="os-group-title">{{ $hasSubscription ? 'Upgrade' : 'Choose a plan' }}</div>
+                    @foreach ($higherPlans as $plan)
+                        <div class="os-plan-row {{ isset($plan['popular']) ? 'popular' : '' }}">
+                            <div>
+                                <h3>
+                                    {{ $plan['name'] }}
+                                    @if (isset($plan['popular']))
+                                        <span class="os-badge os-badge-info">Recommended</span>
+                                    @endif
+                                </h3>
+                                <p class="desc">{{ $plan['breakdown'] }}</p>
+                                <details class="os-benefits">
+                                    <summary>View all benefits</summary>
+                                    <ul>
+                                        @foreach ($features as $feature)
+                                            <li>{{ $feature }}</li>
+                                        @endforeach
+                                    </ul>
+                                </details>
+                            </div>
+                            <div class="price">
+                                <b>{{ $plan['price'] }}</b><span>/ {{ $plan['duration'] }}</span>
+                                <div class="actions">
+                                    @if ($hasSubscription)
+                                        {{-- Đổi gói: POST + hộp xác nhận số tiền (xem script cuối trang) --}}
+                                        <form action="{{ route('client.subscription.change') }}" method="POST" class="form-plan-change" data-plan-name="{{ $plan['name'] }}">
+                                            @csrf
+                                            <input type="hidden" name="plan_type" value="{{ $plan['id'] }}">
+                                            <button type="submit" class="os-btn os-btn-primary">
+                                                <span class="auth-spinner"></span>
+                                                <span class="btn-text">{{ $onTrial ? 'SWITCH PLAN' : 'UPGRADE PLAN' }}</span>
+                                            </button>
+                                        </form>
+                                    @else
+                                        {{-- Mua mới: sang Stripe Checkout --}}
+                                        <form action="{{ route('client.checkout') }}" method="GET" class="form-pricing">
+                                            <input type="hidden" name="plan_type" value="{{ $plan['id'] }}">
+                                            <button type="submit" class="os-btn {{ isset($plan['popular']) ? 'os-btn-primary' : 'os-btn-ghost' }} btn-pricing-neon">
+                                                <span class="auth-spinner"></span>
+                                                <span class="btn-text">SUBSCRIBE NOW</span>
+                                            </button>
+                                        </form>
+                                    @endif
                                 </div>
                             </div>
-                        @endforeach
-                    </div>
-                </div>
-            @endif
+                        </div>
+                    @endforeach
+                @endif
 
-            @if (count($lowerPlans) > 0)
-                <div class="plan-section" style="margin-top: 50px;">
-                    <span class="section-title">LOWER PLANS</span>
-
-                    <div class="plans-list">
-                        @foreach ($lowerPlans as $plan)
-                            <div class="plan-card-option">
-                                <div class="plan-info">
-                                    <h3>
-                                        {{ $plan['name'] }}
-                                        <span class="badge-tag badge-downgrade">Downgrade</span>
-                                    </h3>
-                                    <p>{{ $plan['breakdown'] }}</p>
-
-                                    <details class="feature-dropdown">
-                                        <summary>View all benefits</summary>
-                                        <ul class="feature-list-small">
-                                            @foreach ($features as $feature)
-                                                <li>{{ $feature }}</li>
-                                            @endforeach
-                                        </ul>
-                                    </details>
-                                </div>
-
-                                <div class="plan-price-block">
-                                    <div class="price">
-                                        {{ $plan['price'] }}
-                                        <span
-                                            class="duration">/{{ str_replace(' ', '', $plan['name'] == 'Quarterly Flow' ? '3 months' : ($plan['name'] == 'Semi-Annual Flow' ? '6 months' : '12 months')) }}</span>
-                                    </div>
-
-                                    <form action="{{ route('client.checkout') }}" method="GET" class="form-pricing"
-                                        style="margin-top: 15px;">
-                                        <input type="hidden" name="plan_type" value="{{ $plan['id'] }}">
-                                        <button type="submit" class="btn-pricing-outline">
-                                            <span class="auth-spinner"></span>
-                                            <span class="btn-text">DOWNGRADE PLAN</span>
-                                        </button>
-                                    </form>
+                {{-- Gói đổi vào cuối kỳ (hạ gói / gói mới cùng thời hạn với gói giá cũ) --}}
+                @if (count($lowerPlans) > 0)
+                    <div class="os-group-title">{{ $lowerTitle }}</div>
+                    @foreach ($lowerPlans as $plan)
+                        <div class="os-plan-row">
+                            <div>
+                                <h3>
+                                    {{ $plan['name'] }}
+                                    @if ($plan['months'] < $currentMonths)
+                                        <span class="os-badge">Downgrade</span>
+                                    @endif
+                                </h3>
+                                <p class="desc">{{ $plan['breakdown'] }}</p>
+                                <details class="os-benefits">
+                                    <summary>View all benefits</summary>
+                                    <ul>
+                                        @foreach ($features as $feature)
+                                            <li>{{ $feature }}</li>
+                                        @endforeach
+                                    </ul>
+                                </details>
+                            </div>
+                            <div class="price">
+                                <b>{{ $plan['price'] }}</b><span>/ {{ $plan['duration'] }}</span>
+                                <div class="actions">
+                                    @if (!empty($pendingChange) && $pendingChange['plan']['id'] === $plan['id'])
+                                        <button type="button" class="os-btn os-btn-ghost" disabled>SCHEDULED · {{ $pendingChange['date']->format('M d') }}</button>
+                                    @else
+                                        <form action="{{ route('client.subscription.change') }}" method="POST" class="form-plan-change" data-plan-name="{{ $plan['name'] }}">
+                                            @csrf
+                                            <input type="hidden" name="plan_type" value="{{ $plan['id'] }}">
+                                            <button type="submit" class="os-btn os-btn-ghost">
+                                                <span class="auth-spinner"></span>
+                                                <span class="btn-text">{{ $plan['months'] < $currentMonths ? 'DOWNGRADE AT RENEWAL' : 'SWITCH AT RENEWAL' }}</span>
+                                            </button>
+                                        </form>
+                                    @endif
                                 </div>
                             </div>
-                        @endforeach
-                    </div>
-                </div>
+                        </div>
+                    @endforeach
+                @endif
+
+                <p class="text-muted" style="font-size:13px; margin-top:28px;">
+                    Payments are processed securely by Stripe. Prices in USD. Need help? <a class="os-link" href="{{ route('contact') }}">Contact support</a>.
+                </p>
             @endif
         </div>
-    @endif
+    </div>
+
     @include('layouts.section.client.retention_modal')
+
+    {{-- Hộp xác nhận đổi gói: hỏi server số tiền thật (Stripe preview) trước khi gửi POST --}}
+    <div id="planChangeModal" class="os-modal" role="dialog" aria-modal="true" aria-labelledby="planChangeTitle">
+        <div class="os-modal-box">
+            <div class="os-modal-icon" style="background:var(--bull-soft); color:var(--bull); border:1px solid rgba(63,240,138,.3);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+            </div>
+            <h3 id="planChangeTitle">Confirm plan change</h3>
+            <p id="planChangeMessage">Loading…</p>
+            <div class="os-modal-actions">
+                <button type="button" id="planChangeCancel" class="os-btn os-btn-ghost">Cancel</button>
+                <button type="button" id="planChangeConfirm" class="os-btn os-btn-primary" disabled>Confirm</button>
+            </div>
+        </div>
+    </div>
 @endsection
 
 @push('js')
-    <script type="text/javascript" defer>
-        const optionChainBaseUrl = "{{ route('html.secure', 'option_chain') }}";
-    </script>
     <script src="{{ versionResource('assets/client/js/main.js') }}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const modal = document.getElementById('planChangeModal');
+            const msg = document.getElementById('planChangeMessage');
+            const title = document.getElementById('planChangeTitle');
+            const btnOk = document.getElementById('planChangeConfirm');
+            const btnCancel = document.getElementById('planChangeCancel');
+            const previewUrl = @json(route('client.subscription.preview'));
+            let pendingForm = null;
+
+            const close = () => { modal.classList.remove('is-active'); pendingForm = null; };
+            btnCancel.addEventListener('click', close);
+            modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+
+            document.querySelectorAll('.form-plan-change').forEach(function (form) {
+                form.addEventListener('submit', async function (e) {
+                    if (form.dataset.confirmed === '1') return; // đã xác nhận -> cho gửi
+                    e.preventDefault();
+                    pendingForm = form;
+                    title.textContent = 'Switch to ' + form.dataset.planName + '?';
+                    msg.textContent = 'Calculating the amount…';
+                    btnOk.disabled = true;
+                    btnOk.textContent = 'Confirm';
+                    modal.classList.add('is-active');
+                    try {
+                        const planId = form.querySelector('input[name=plan_type]').value;
+                        const res = await fetch(previewUrl + '?plan_type=' + encodeURIComponent(planId), { headers: { 'Accept': 'application/json' } });
+                        const data = await res.json();
+                        msg.textContent = data.message || data.error || 'Unable to calculate the amount.';
+                        btnOk.disabled = !res.ok;
+                    } catch (err) {
+                        msg.textContent = 'Unable to calculate the amount. Please try again.';
+                    }
+                });
+            });
+
+            btnOk.addEventListener('click', function () {
+                if (!pendingForm) return;
+                const form = pendingForm;
+                form.dataset.confirmed = '1';
+                btnOk.disabled = true;
+                btnOk.textContent = 'Processing…';
+                const b = form.querySelector('button[type=submit]');
+                if (b) { b.classList.add('is-loading'); const t = b.querySelector('.btn-text'); if (t) t.innerText = 'PROCESSING...'; }
+                form.submit();
+            });
+        });
+    </script>
 @endpush

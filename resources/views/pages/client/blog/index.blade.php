@@ -1,6 +1,6 @@
 @extends('layouts.default')
 @section('content')
-@section('title', 'Tin tức - ')
+@section('title', 'Tin tức')
 <section>
     <div class="container">
         <div class="row">

@@ -21,7 +21,9 @@ return [
 
     'allowed_origins' => [
         'http://localhost:8000',
-        'https://optionsswift.net'
+        'https://optionsswift.net',
+        'https://phohoaviet.com',
+        'https://www.phohoaviet.com'
     ],
 
     'allowed_origins_patterns' => [],

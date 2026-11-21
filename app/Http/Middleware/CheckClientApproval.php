@@ -31,13 +31,10 @@ class CheckClientApproval
         // ==========================================
         // 3. XỬ LÝ KHÁCH HÀNG BÌNH THƯỜNG (STRIPE)
         // ==========================================
-        // Xử lý độ trễ (Race Condition) khi trình duyệt về đích trước Webhook
-        $isJustRedirectedFromStripe = $request->has('trial') || $request->has('payment');
-        
-
+        // Không có lối tắt qua tham số URL: thanh toán xong được xác minh ở /checkout/success (hỏi trực tiếp Stripe).
         // Hàm subscribed('default') của Cashier lo toàn bộ logic:
         // Đang dùng thử / Đang trả phí / Đã hủy nhưng còn Grace Period
-        if (!$user->subscribed('default') && !$isJustRedirectedFromStripe) {
+        if (!$user->subscribed('default')) {
             return redirect()->route('client.pricing')
                 ->with('warning', 'Your access has expired or no active subscription found. Please choose a plan to continue.');
         }

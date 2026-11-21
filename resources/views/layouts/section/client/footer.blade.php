@@ -1,41 +1,40 @@
 <footer class="os-footer">
-    <div class="footer-container">
-        <div class="footer-grid">
-            <div class="footer-brand">
-                <a href="{{ route('home.index') }}">
-                    <img src="{{ asset('assets/images/logo/options-swift-logo.png') }}" alt="Options Swift Logo"
-                        class="footer-image">
+    <div class="os-container">
+        <div class="os-footer-grid">
+            <div class="os-footer-brand">
+                <a href="{{ route('home.index') }}" class="os-brand">
+                    <img src="{{ versionResource('assets/images/logo/phohoaviet-logo.png') }}" alt="PhoHoaViet logo" width="40" height="40">
+                    <span class="os-brand-name">PhoHoa<span>Viet</span></span>
                 </a>
-                <p>Professional Real-Time Institutional Money Flow Intelligence.</p>
-                <p class="risk-warning">
-                    <strong>Disclaimer:</strong> Trading involves substantial risk.
-                    Not a registered investment advisor.
-                </p>
+                <p>Professional real-time institutional money flow intelligence for options traders.</p>
             </div>
 
-            <div class="footer-links">
+            <div>
                 <h4>Platform</h4>
                 <ul>
-                    <li><a href="{{ route('about') }}"
-                            class="{{ request()->routeIs('about') ? 'active' : '' }}">About</a></li>
-                    <li><a href="{{ route('contact') }}"
-                            class="{{ request()->routeIs('contact') ? 'active' : '' }}">Contact
-                            Support</a></li>
+                    <li><a href="{{ route('home.index') }}#features">Features</a></li>
+                    <li><a href="{{ route('home.index') }}#pricing">Pricing</a></li>
+                    <li><a href="{{ route('about') }}" class="{{ request()->routeIs('about') ? 'active' : '' }}">About</a></li>
+                    <li><a href="{{ route('contact') }}" class="{{ request()->routeIs('contact') ? 'active' : '' }}">Contact support</a></li>
                 </ul>
             </div>
 
-            <div class="footer-links">
+            <div>
                 <h4>Legal</h4>
                 <ul>
-                    <li><a href="{{ route('terms') }}" class="{{ request()->routeIs('terms') ? 'active' : '' }}">Terms &
-                            Conditions</a></li>
-                    {{-- <li><a href="#">Privacy Policy</a></li> --}}
+                    <li><a href="{{ route('terms') }}" class="{{ request()->routeIs('terms') ? 'active' : '' }}">Terms &amp; Conditions</a></li>
                 </ul>
             </div>
         </div>
 
-        <div class="footer-bottom">
-            <p>&copy; {{ date('Y') }} Options Swift LLC. All rights reserved.</p>
+        <div class="os-footer-risk">
+            <strong>Risk disclaimer:</strong> Trading stocks and options involves substantial risk of loss and is not suitable for every investor.
+            PhoHoaViet provides market data and analysis for informational and educational purposes only and is not a registered investment advisor or broker-dealer.
+        </div>
+
+        <div class="os-footer-bottom">
+            <span>&copy; {{ date('Y') }} PhoHoaViet. All rights reserved.</span>
+            <span class="mono">Built for options traders</span>
         </div>
     </div>
 </footer>

@@ -11,6 +11,15 @@ use Illuminate\Support\Facades\Log;
 class StripeWebhookController extends CashierController
 {
     /**
+     * Đồng bộ gói từ Stripe ngay khi khách quay về từ Checkout (không chờ webhook).
+     * Dùng lại đúng logic tạo gói của Cashier; nếu webhook đã tạo rồi thì không làm gì.
+     */
+    public function syncSubscription(array $stripeSubscription): void
+    {
+        $this->handleCustomerSubscriptionCreated(['data' => ['object' => $stripeSubscription]]);
+    }
+
+    /**
      * Lắng nghe sự kiện: Khách hàng thanh toán thành công (Bao gồm gia hạn tháng/năm)
      */
     protected function handleInvoicePaymentSucceeded(array $payload)
@@ -30,6 +39,11 @@ class StripeWebhookController extends CashierController
 
         $client = $this->getUserByStripeId($invoice['customer']);
         $invoiceTotal = $invoice['total'] / 100;
+
+        // Trả tiền thành công thì gỡ trạng thái nợ tiền (do lần trừ tiền thất bại trước đó đặt)
+        if ($client && $client->status === 'past_due') {
+            $client->update(['status' => 'active']);
+        }
 
         // Chỉ lưu hóa đơn nếu khách hàng tồn tại và số tiền thanh toán thực sự > 0
         if ($client && $invoiceTotal !== 0) {
@@ -82,7 +96,13 @@ class StripeWebhookController extends CashierController
         $client = Client::where('stripe_id', $stripeId)->first();
 
         if ($client) {
-            $orderCode = 'OS-' . strtoupper(Str::random(8));
+            $invoice = $payload['data']['object'];
+            $orderCode = ($invoice['id'] ?? ('OS-' . strtoupper(Str::random(8)))) . '-failed-' . ($invoice['attempt_count'] ?? 1);
+
+            // Stripe gửi lại cùng webhook -> bỏ qua
+            if (Order::where('order_code', $orderCode)->exists()) {
+                return $this->successMethod(); // Cashier không có handler cho sự kiện này
+            }
 
             // 1. Lưu hóa đơn lỗi vào DB để khách thấy trên giao diện Profile
             Order::create([
@@ -104,6 +124,6 @@ class StripeWebhookController extends CashierController
             // SendPaymentFailedJob::dispatch($client, $orderCode)->onQueue('emails');
         }
 
-        return parent::handleInvoicePaymentFailed($payload);
+        return $this->successMethod(); // Cashier không có handler cho sự kiện này
     }
 }

@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Cashier\Cashier;
 use App\Models\Client;
@@ -23,6 +25,19 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Production: mọi URL (canonical, sitemap, og:image, link email...) luôn dùng APP_URL (https://phohoaviet.com)
+        // dù khách vào bằng www. hay http://
+        if ($this->app->environment('production')) {
+            $appUrl = rtrim((string) config('app.url'), '/');
+            URL::forceRootUrl($appUrl);
+            if (str_starts_with($appUrl, 'https://')) {
+                URL::forceScheme('https');
+            }
+        }
+
+        // Quy tắc mật khẩu chung (đăng ký, đặt lại, đổi mật khẩu): >= 8 ký tự, chữ hoa + chữ thường, số, ký tự đặc biệt
+        Password::defaults(fn () => Password::min(8)->mixedCase()->numbers()->symbols());
+
         Cashier::useCustomerModel(Client::class);
         try {
             Storage::extend('google', function ($app, $config) {

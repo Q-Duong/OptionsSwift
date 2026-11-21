@@ -1,87 +1,41 @@
 @extends('layouts.default')
-@section('title', 'Contact Us - Options Swift')
-
-@push('css')
-    <link rel="stylesheet" href="{{ versionResource('assets/client/styles/terms.css') }}" type="text/css" as="style" />
-    <style>
-        .contact-wrapper {
-            max-width: 600px; /* Thu gọn lại cho vừa vặn vì không còn form */
-            margin: 40px auto;
-            text-align: center;
-        }
-        .contact-info {
-            margin-top: 30px;
-        }
-        .contact-info p {
-            color: #94a3b8;
-            margin-bottom: 20px;
-            line-height: 1.6;
-            font-size: 1.1rem;
-        }
-        .contact-info strong {
-            color: #f8fafc;
-        }
-        /* Nút bấm Messenger chuẩn màu Facebook */
-        .messenger-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            background-color: #0084ff; 
-            color: #fff !important;
-            font-weight: 600;
-            padding: 12px 30px;
-            border: none;
-            border-radius: 50px;
-            cursor: pointer;
-            text-decoration: none;
-            transition: background-color 0.3s, transform 0.2s;
-            margin-top: 20px;
-            font-size: 1.1rem;
-        }
-        .messenger-btn:hover {
-            background-color: #0073e6;
-            transform: translateY(-2px);
-        }
-        .messenger-icon {
-            width: 24px;
-            height: 24px;
-            fill: currentColor;
-        }
-    </style>
-@endpush
+@section('title', 'Contact Us')
+@section('description', 'Contact the PhoHoaViet support team by email for help with your account, subscription or the trading terminal.')
 
 @section('content')
-@include('layouts.section.client.header')
+    @include('layouts.section.client.header')
 
-<div class="terms-container">
-    <div class="glass-card contact-wrapper">
-        <div class="terms-header">
-            <h1>Contact Us</h1>
-            <p>We're here to help. Reach out to our support team anytime.</p>
+    <section class="os-page-hero">
+        <div class="os-container">
+            <span class="os-eyebrow">Support</span>
+            <h1>We're here to help</h1>
+            <p>Questions about your account, billing or the terminal? Reach out and our team will get back to you.</p>
+        </div>
+    </section>
+
+    <div class="os-container">
+        <div class="os-contact-grid">
+            <div class="os-card">
+                <div class="os-feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div>
+                <h3>Email support</h3>
+                <p>The best way to reach us. Include your account email so we can help faster.</p>
+                <div class="value">optionsswift85@gmail.com</div>
+                <a href="mailto:optionsswift85@gmail.com" class="os-btn os-btn-primary os-btn-sm" style="margin-top:18px;">Send an email</a>
+            </div>
+
+            <div class="os-card">
+                <div class="os-feature-icon info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+                <h3>Business hours</h3>
+                <p>We reply to messages during US market days.</p>
+                <div class="value">Mon – Fri · 9:00 AM – 5:00 PM (EST)</div>
+            </div>
         </div>
 
-        <div class="contact-info">
-            <p><strong>Email Support</strong><br>
-                optionsswift85@gmail.com</p>
-            
-            <p><strong>Business Hours</strong><br>
-               Monday - Friday<br>
-               9:00 AM - 5:00 PM (EST)</p>
-               
-            <hr style="border-color: #1e293b; margin: 30px 0;">
-               
-            <p>The fastest way to reach us is through Facebook Messenger. Click the button below to start a conversation directly with our team.</p>
-            
-            {{-- <a href="https://m.me/your_page_id" target="_blank" class="messenger-btn">
-                <svg class="messenger-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-                    <path d="M12 2C6.477 2 2 6.145 2 11.259c0 2.894 1.458 5.485 3.75 7.182.23.17.375.438.384.726l.044 2.113c.018.847 1.002 1.306 1.657.773l2.253-1.836c.216-.176.495-.25.772-.213.993.131 2.02.2 3.09.2 5.523 0 10-4.145 10-9.259S17.523 2 12 2zm1.25 10.366-2.182-2.327c-.244-.26-.649-.315-.951-.129l-3.265 2.016c-.27.167-.532-.143-.33-.377l2.182-2.327c.244-.26.649-.315.951-.129l3.265 2.016c.27.167.532-.143.33-.377z"/>
-                </svg>
-                Chat on Messenger
-            </a> --}}
+        <div class="os-card os-prose" style="max-width:820px; margin:18px auto 0;">
+            <h2>Billing questions</h2>
+            <p>You can update your card, download invoices, change or cancel your plan any time from <strong>Manage plan</strong> and <strong>Account &amp; billing</strong> after logging in.</p>
         </div>
     </div>
-</div>
 
-@include('layouts.section.client.footer')
+    @include('layouts.section.client.footer')
 @endsection

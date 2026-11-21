@@ -35,13 +35,21 @@ return [
         'key'               => env('STRIPE_KEY'),
         'secret'            => env('STRIPE_SECRET'),
         'webhook_secret'    => env('STRIPE_WEBHOOK_SECRET'),
-        'price_id'          => env('STRIPE_PRICE_ID'),
-        'price_quarterly'   => env('STRIPE_PRICE_QUARTERLY'),
+        // Gói đang bán (xem App\Support\Plans)
+        'price_monthly'     => env('STRIPE_PRICE_MONTHLY'),
         'price_semi_annual' => env('STRIPE_PRICE_SEMI_ANNUAL'),
         'price_annual'      => env('STRIPE_PRICE_ANNUAL'),
+        'trial_days'        => (int) env('STRIPE_TRIAL_DAYS', 14),
+        // Giá cũ: không bán nữa, chỉ để nhận diện khách cũ và chuyển họ sang giá mới
+        'legacy_price_quarterly'   => env('STRIPE_LEGACY_PRICE_QUARTERLY'),
+        'legacy_price_semi_annual' => env('STRIPE_LEGACY_PRICE_SEMI_ANNUAL'),
+        'legacy_price_annual'      => env('STRIPE_LEGACY_PRICE_ANNUAL'),
     ],
 
-    'polygon' => [
-        'api_key' => env('POLYGON_API_KEY'),
+    // Server terminal ngoài: dashboard nhúng iframe tới url này kèm token ký (App\Services\TerminalToken)
+    'terminal' => [
+        'url' => env('TERMINAL_URL', 'http://45.90.223.91:3000'),
+        'secret' => env('TERMINAL_SHARED_SECRET'),       // dùng chung với server terminal, >= 32 ký tự
+        'token_ttl' => (int) env('TERMINAL_TOKEN_TTL', 120), // giây
     ],
 ];

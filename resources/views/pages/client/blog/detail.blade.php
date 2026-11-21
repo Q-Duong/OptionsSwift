@@ -1,6 +1,6 @@
 @extends('layouts.default')
 @section('content')
-@section('title', $post->post_title . ' - ')
+@section('title', $post->post_title)
 <section class="breadcrumb-option">
     <div class="container">
         <div class="row">

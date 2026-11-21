@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verify Your Email - Options Swift</title>
+    <title>Verify Your Email - PhoHoaViet</title>
 </head>
 <body style="margin: 0; padding: 0; width: 100% !important; background-color: #0b0c0d; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
     
@@ -18,8 +18,11 @@
                             <table width="100%" cellpadding="0" cellspacing="0" border="0">
                                 <tr>
                                     <td align="center" style="padding-bottom: 30px;">
-                                        <span style="font-size: 24px; font-weight: 900; color: #00ff66; letter-spacing: 1.5px; font-style: italic;">
-                                            OPTIONS <span style="color: #ffffff;">SWIFT</span>
+                                        {{-- Logo nhúng thẳng vào email (CID) nên hiện được cả khi APP_URL là localhost; xem trước ngoài mail thì dùng URL --}}
+                                        <img src="{{ isset($message) ? $message->embed(public_path('assets/images/logo/phohoaviet-logo-email.png')) : asset('assets/images/logo/phohoaviet-logo-email.png') }}" alt="PhoHoaViet" width="88" height="88"
+                                            style="display: block; width: 88px; height: 88px; border: 0; margin: 0 auto 14px;">
+                                        <span style="font-size: 24px; font-weight: 900; color: #3ff08a; letter-spacing: 1.5px;">
+                                            PHOHOA<span style="color: #ffffff;">VIET</span>
                                         </span>
                                     </td>
                                 </tr>
@@ -43,7 +46,7 @@
                                 </tr>
                                 <tr>
                                     <td align="left" style="padding-bottom: 35px; color: #a0aab2; font-size: 15px; line-height: 1.6;">
-                                        Thank you for joining Options Swift! Before you can dive into the real-time options flow scanner and unlock premium signals, we just need to verify that this email address is yours.
+                                        Thank you for joining PhoHoaViet! Before you can dive into the real-time options flow scanner and unlock premium signals, we just need to verify that this email address is yours.
                                     </td>
                                 </tr>
                             </table>
@@ -71,7 +74,7 @@
                                             This link will expire in 60 minutes. If you did not create an account with us, please ignore this email.
                                         </p>
                                         <p style="color: #444a50; font-size: 12px; font-weight: bold; margin: 15px 0 0 0; line-height: 1.5;">
-                                            © {{ date('Y') }} Options Swift. All rights reserved.
+                                            © {{ date('Y') }} PhoHoaViet. All rights reserved.
                                         </p>
                                     </td>
                                 </tr>

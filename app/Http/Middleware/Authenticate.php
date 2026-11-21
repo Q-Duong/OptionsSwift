@@ -12,6 +12,13 @@ class Authenticate extends Middleware
      */
     protected function redirectTo(Request $request): ?string
     {
-        return $request->expectsJson() ? null : route('login');
+        if ($request->expectsJson()) {
+            return null;
+        }
+
+        // Khu vực admin (và công cụ xoá cache) -> trang đăng nhập admin; còn lại -> đăng nhập khách
+        return $request->is('admin', 'admin/*', 'clear-cache', 'clear/*')
+            ? route('admin.login')
+            : route('login');
     }
 }

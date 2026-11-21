@@ -27,6 +27,12 @@ class Client extends Authenticatable implements MustVerifyEmail
         'remember_token',
     ];
 
+    // Email quên mật khẩu dùng giao diện riêng của PhoHoaViet
+    public function sendPasswordResetNotification($token)
+    {
+        $this->notify(new \App\Notifications\ClientResetPassword($token));
+    }
+
     public function orders()
     {
         return $this->hasMany(Order::class);

@@ -1,62 +1,49 @@
 @extends('layouts.default')
-@section('title', 'Verify Your Email - ')
-
-@push('css')
-    <link rel="stylesheet" href="{{ versionResource('assets/client/styles/verify.css') }}" type="text/css" as="style" />
-@endpush
+@section('title', 'Verify Your Email')
+@section('robots', 'noindex, nofollow')
 
 @section('content')
-    <div class="verify-page-wrapper">
-        <div class="verify-card">
+    @include('layouts.section.client.header')
 
-            {{-- Icon SVG Ngầu + Hiệu ứng Pulse --}}
-            <div class="icon-wrapper">
-                <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                    <polyline points="22,6 12,13 2,6"></polyline>
-                </svg>
+    <div class="os-center-page">
+        <div class="os-card os-verify">
+            <div class="os-verify-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
             </div>
 
-            <h2 class="verify-title">Verify Your Access</h2>
+            <span class="os-eyebrow">Step 1 of 2</span>
+            <h1 style="margin-top:10px;">Verify your email</h1>
 
             @if (session('success'))
-                <div class="alert-success">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                    {{ session('success') }}
+                <div class="os-alert os-alert-success" style="text-align:left;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span>{{ session('success') }}</span>
                 </div>
             @endif
 
-            <p class="verify-text">
-                Welcome to Options Swift! We've dispatched a secure link to <br>
-                <b>{{ Auth::guard('client')->user()->email }}</b>. <br><br>
-                Please authenticate your email to unlock your account and proceed to the dashboard.
-            </p>
+            <p>We sent a secure verification link to</p>
+            <div class="email">{{ Auth::guard('client')->user()->email }}</div>
+            <p>Click the link in that email to unlock your account and continue to secure checkout. Don't forget to check your spam folder.</p>
 
-            <form method="POST" action="{{ route('verification.send') }}" id="formResendVerify">
+            <form method="POST" action="{{ route('verification.send') }}" id="formResendVerify" style="margin-top:26px;">
                 @csrf
-                <button type="submit" class="btn-resend" id="btnResendVerify">
-                    <span class="verify-spinner"></span>
-                    <span id="textResendVerify">Resend Authentication Link</span>
+                <button type="submit" class="os-btn os-btn-primary os-btn-block os-btn-lg" id="btnResendVerify">
+                    <span class="auth-spinner"></span>
+                    <span id="textResendVerify">Resend verification link</span>
                 </button>
             </form>
 
-            <div class="logout-wrapper">
-                <p style="color: #a0aab2; font-size: 14px; margin-bottom: 10px;">Used the wrong email?</p>
-                <form method="POST" action="{{ route('logout') }}" style="margin: 0;">
+            <div class="os-verify-foot">
+                Used the wrong email?
+                <form method="POST" action="{{ route('logout') }}" style="display:inline; margin:0;">
                     @csrf
-                    <button type="submit" class="btn-logout-minimal">Log out and register again</button>
+                    <button type="submit" class="os-link-plain os-link" style="color:var(--info);">Log out and register again</button>
                 </form>
             </div>
         </div>
     </div>
 @endsection
+
 @push('js')
-    <script type="text/javascript" defer>
-        const optionChainBaseUrl = "{{ route('html.secure', 'option_chain') }}";
-    </script>
     <script src="{{ versionResource('assets/client/js/main.js') }}"></script>
 @endpush

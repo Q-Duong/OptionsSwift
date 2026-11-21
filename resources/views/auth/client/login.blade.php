@@ -1,102 +1,77 @@
 @extends('layouts.default')
+@section('title', 'Login')
+@section('description', 'Log in to your PhoHoaViet account to access the real-time institutional options flow terminal.')
+@section('robots', 'noindex, follow')
+
 @section('content')
-@section('title', 'Login - ')
-<style>
-    .alert-status {
-        padding: 12px 15px;
-        background: rgba(89, 234, 30, 0.1);
-        /* Nền xanh neon trong suốt */
-        color: var(--primary-color);
-        /* Chữ xanh neon */
-        border: 1px solid rgba(89, 234, 30, 0.3);
-        border-radius: 4px;
-        margin-bottom: 20px;
-        font-size: 14px;
-        font-weight: 600;
-        text-align: center;
-        box-shadow: 0 0 15px rgba(89, 234, 30, 0.1);
-        animation: slideDown 0.3s ease;
-    }
+    @include('layouts.section.client.header')
 
-    @keyframes slideDown {
-        from {
-            opacity: 0;
-            transform: translateY(-10px);
-        }
+    <div class="os-auth">
+        @include('layouts.section.client.auth_aside', ['eyebrow' => 'Welcome back', 'heading' => 'The flow is moving. Pick up where you left off.'])
 
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-</style>
+        <div class="os-auth-main">
+            <div class="os-auth-card">
+                <h1>Log in</h1>
+                <p class="sub">Access your PhoHoaViet terminal.</p>
 
-<header>
-    <a href="{{ route('home.index') }}" class="logo-container">
-        <img src="{{ asset('assets/images/logo/options-swift-logo.png') }}" alt="Options Swift Logo" class="logo-image">
-    </a>
-</header>
+                @if (session('verified_status'))
+                    <div class="os-alert os-alert-success">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>{{ session('verified_status') }}</span>
+                    </div>
+                @endif
 
-<div class="auth-wrapper">
-    <div class="auth-card">
-        <h2>Login</h2>
-        @if (session('verified_status'))
-            <div class="alert-status">
-                {{ session('verified_status') }}
+                @if (session('error'))
+                    <div class="os-alert os-alert-error">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        <span>{{ session('error') }}</span>
+                    </div>
+                @endif
+
+                <form action="{{ route('login.submit') }}" method="POST" id="formLogin">
+                    @csrf
+                    <div class="os-field">
+                        <label class="os-label" for="email">Email</label>
+                        <input class="os-input" type="email" id="email" name="email" placeholder="you@example.com" value="{{ old('email') }}" autocomplete="email" required autofocus>
+                        @error('email')
+                            <span class="os-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div class="os-field">
+                        <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                            <label class="os-label" for="password">Password</label>
+                            <a href="{{ route('password.request') }}" class="os-link" style="font-size:13px;">Forgot password?</a>
+                        </div>
+                        <input class="os-input" type="password" id="password" name="password" placeholder="Your password" autocomplete="current-password" required>
+                        @error('password')
+                            <span class="os-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div class="os-field">
+                        <label class="os-check" for="disclaimer">
+                            <input type="checkbox" name="disclaimer" id="disclaimer" required>
+                            <span>I understand that PhoHoaViet provides educational and informational content only and does not provide financial advice. I acknowledge that trading involves risk and that I am solely responsible for my trading decisions and any resulting gains or losses.</span>
+                        </label>
+                        @error('disclaimer')
+                            <span class="os-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <button type="submit" class="os-btn os-btn-primary os-btn-lg os-btn-block" id="btnLogin">
+                        <span class="auth-spinner"></span>
+                        <span class="btn-text">Log in</span>
+                    </button>
+                </form>
+
+                <div class="os-auth-foot">
+                    Don't have an account? <a href="{{ route('register', ['trial' => 'true']) }}">Start free trial</a>
+                </div>
+                <div class="os-auth-legal">
+                    By logging in, you agree to our <a href="{{ route('terms') }}" target="_blank">Terms &amp; Conditions</a>.
+                </div>
             </div>
-        @endif
-
-        @if (session('error'))
-            <div
-                style="max-width: 400px; width: 100%; margin: 0 auto 20px auto; background: rgba(255, 77, 77, 0.1); border: 1px solid rgba(255, 77, 77, 0.3); padding: 15px 20px; border-radius: 8px; color: #ff4d4d; text-align: center; font-weight: bold;">
-                {{ session('error') }}
-            </div>
-        @endif
-
-        <form action="{{ route('login.submit') }}" method="POST" id="formLogin">
-            @csrf
-            <div class="form-group">
-                <label>Email</label>
-                <input type="email" name="email" placeholder="Enter your Email" value="{{ old('email') }}"
-                    required>
-                @error('email')
-                    <span style="color: red; font-size: 12px;">{{ $message }}</span>
-                @enderror
-            </div>
-            <div class="form-group">
-                <label>Password</label>
-                <input type="password" name="password" placeholder="Enter your password" required>
-            </div>
-            <div class="form-group" style="text-align: right; margin-top: -10px;">
-                <a href="#" style="font-size: 13px; color: var(--text-muted);">Forgot password?</a>
-            </div>
-
-            <div style="display: flex; align-items: flex-start; gap: 10px; margin-bottom: 20px; text-align: left;">
-                <input type="checkbox" name="disclaimer" id="disclaimer" required
-                    style="margin-top: 3px; cursor: pointer; min-width: 16px; min-height: 16px; accent-color: #59ea1e;">
-                <label for="disclaimer"
-                    style="color: #94a3b8; font-size: 13px; line-height: 1.5; cursor: pointer; margin: 0;">
-                    I understand that Options Swift provides educational and informational content only and does not
-                    provide financial advice. I acknowledge that trading involves risk and that I am solely responsible
-                    for my trading decisions and any resulting gains or losses.
-                </label>
-            </div>
-            <!-- KẾT THÚC: DISCLAIMER CHECKBOX -->
-            {{-- <button type="submit" class="btn-primary">Login</button> --}}
-            <button type="submit" class="btn-neon-submit" id="btnLogin">
-                <span class="auth-spinner"></span>
-                <span class="btn-text">Login</span>
-            </button>
-        </form>
-        <div class="auth-links">
-            Don't have an account? <a href="{{ route('register') }}">Sign up now</a>
-        </div>
-        <div style="margin-top: 15px; font-size: 12px; color: #64748b; text-align: center;">
-            By logging in, you agree to our 
-            <a href="{{ route('terms') }}" target="_blank" style="color: #38bdf8; text-decoration: underline;">Terms & Conditions</a>.
         </div>
     </div>
-</div>
-
-</body>
 @endsection

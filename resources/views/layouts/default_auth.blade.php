@@ -3,8 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Admin Panel') - Options Swift</title>
+    <title>@yield('title', 'Admin Panel') - PhoHoaViet</title>
+    <link rel="icon" href="{{ versionResource('favicon.ico') }}" sizes="any">
+    <link rel="icon" href="{{ versionResource('assets/images/logo/favicon-32.png') }}" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="{{ versionResource('assets/images/logo/apple-touch-icon.png') }}">
     <style>
         :root {
             --bg-color: #05080a; --card-bg: #0d1317; --primary-neon: #59ea1e;

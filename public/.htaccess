@@ -5,6 +5,16 @@
 
     RewriteEngine On
 
+    # Domain chính: https://phohoaviet.com (chỉ áp dụng cho domain thật, local không bị ảnh hưởng)
+    # www -> không www
+    RewriteCond %{HTTP_HOST} ^www\.phohoaviet\.com$ [NC]
+    RewriteRule ^ https://phohoaviet.com%{REQUEST_URI} [L,R=301]
+    # http -> https
+    RewriteCond %{HTTP_HOST} ^phohoaviet\.com$ [NC]
+    RewriteCond %{HTTPS} off
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https
+    RewriteRule ^ https://phohoaviet.com%{REQUEST_URI} [L,R=301]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

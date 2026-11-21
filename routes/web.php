@@ -3,13 +3,13 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\UserAuthController;
 use App\Http\Controllers\Auth\ClientAuthController;
+use App\Http\Controllers\Auth\ClientPasswordController;
 use App\Http\Controllers\Client\ClientProfileController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\SeoController;
 use App\Http\Controllers\ConfigController;
 use App\Http\Controllers\Client\SubscriptionController;
 use App\Http\Controllers\Client\StripeWebhookController;
-use App\Http\Controllers\MarketDataController;
-use App\Http\Controllers\GammaController;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\App;
@@ -28,6 +28,10 @@ use Illuminate\Support\Facades\Request;
 
 //-------------------------------------------- Frontend --------------------------------------------
 Route::get('/', [HomeController::class, 'index'])->name('home.index');
+
+// SEO
+Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 
 // Route nhận tín hiệu thanh toán tự động (Webhook)
 Route::post('stripe/webhook', [StripeWebhookController::class, 'handleWebhook']);
@@ -50,10 +54,16 @@ Route::get('/contact', function () {
 // 1.1 Khách vãng lai (Guest)
 Route::middleware('guest:client')->group(function () {
     Route::get('/login', [ClientAuthController::class, 'showLoginForm'])->name('login');
-    Route::post('/login', [ClientAuthController::class, 'login'])->name('login.submit');
+    Route::post('/login', [ClientAuthController::class, 'login'])->middleware('throttle:10,1')->name('login.submit');
 
     Route::get('/register', [ClientAuthController::class, 'showRegisterForm'])->name('register');
-    Route::post('/register', [ClientAuthController::class, 'register'])->name('register.submit');
+    Route::post('/register', [ClientAuthController::class, 'register'])->middleware('throttle:5,1')->name('register.submit');
+
+    // Quên mật khẩu (khách hàng)
+    Route::get('/forgot-password', [ClientPasswordController::class, 'showForgotForm'])->name('password.request');
+    Route::post('/forgot-password', [ClientPasswordController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-password/{token}', [ClientPasswordController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/reset-password', [ClientPasswordController::class, 'reset'])->middleware('throttle:5,1')->name('password.update');
 });
 
 // 1.2 Khách đã đăng nhập (Được phép xem giá & Mua hàng, chưa cần duyệt)
@@ -77,8 +87,11 @@ Route::middleware(['auth:client', 'client.banned'])->group(function () {
             }
 
             // Nếu đã xác thực rồi thì cho qua luôn
+            // Đã xác thực rồi (bấm lại link cũ): đã có quyền thì vào terminal, chưa thì sang thanh toán
             if ($client->hasVerifiedEmail()) {
-                return redirect()->route('client.checkout');
+                return ($client->is_vip || $client->subscribed('default'))
+                    ? redirect()->route('dashboard')
+                    : redirect()->route('client.checkout');
             }
 
             // Đánh dấu thành công và bắn Event
@@ -99,8 +112,17 @@ Route::middleware(['auth:client', 'client.banned'])->group(function () {
     // --- KHU VỰC TỰ DO (Khách chưa check mail / chưa có gói vẫn vào được) ---
     Route::get('/pricing', [SubscriptionController::class, 'pricing'])->name('client.pricing');
     Route::get('/profile', [ClientProfileController::class, 'profile'])->name('client.profile');
+    Route::post('/profile/update', [ClientProfileController::class, 'updateProfile'])->name('client.profile.update');
+    Route::post('/profile/password', [ClientProfileController::class, 'updatePassword'])->middleware('throttle:5,1')->name('client.profile.password');
     Route::post('/profile/cancel-subscription', [SubscriptionController::class, 'cancel'])->name('client.subscription.cancel');
     Route::post('/subscription/resume', [SubscriptionController::class, 'resume'])->name('client.subscription.resume');
+    // Đổi gói khi đang có gói: xem trước số tiền -> xác nhận -> POST
+    Route::get('/subscription/preview', [SubscriptionController::class, 'previewChange'])->name('client.subscription.preview');
+    Route::post('/subscription/change', [SubscriptionController::class, 'change'])->name('client.subscription.change');
+    Route::post('/subscription/cancel-change', [SubscriptionController::class, 'cancelChange'])->name('client.subscription.cancel_change');
+    Route::get('/billing-portal', [SubscriptionController::class, 'billingPortal'])->name('client.billing_portal');
+    // Stripe Checkout trả về: xác minh session_id với Stripe rồi đồng bộ gói
+    Route::get('/checkout/success', [SubscriptionController::class, 'checkoutSuccess'])->name('client.checkout.success');
     Route::post('/logout', [ClientAuthController::class, 'logout'])->name('logout');
 
     // --- KHU VỰC CHỜ MUA HÀNG (Bắt buộc phải Check Email xong mới được quẹt thẻ) ---
@@ -111,16 +133,6 @@ Route::middleware(['auth:client', 'client.banned'])->group(function () {
     // =================================================================
     Route::middleware(['client.approved'])->group(function () {
         Route::get('/dashboard', [ClientAuthController::class, 'dashboard'])->name('dashboard');
-        Route::get('/secure-html/{key}', [ClientAuthController::class, 'serveSecureHtml'])->name('html.secure');
-        Route::post('/api/gamma-data', [GammaController::class, 'fetchGammaData'])->name('client.api.gamma');
-
-        Route::get('/scanner/chain', [MarketDataController::class, 'fetchChain']);
-        Route::get('/scanner/vwap', [MarketDataController::class, 'fetchVwap']);
-
-        Route::get('/scanner/spy-snapshot', [MarketDataController::class, 'fetchSpySnapshot']);
-        Route::get('/scanner/spy-prev', [MarketDataController::class, 'fetchSpyPrev']);
-        Route::get('/scanner/spy-chain', [MarketDataController::class, 'fetchSpyChain']);
-        Route::get('/scanner/spy-candles', [MarketDataController::class, 'fetchSpyCandles']);
     });
 });
 
@@ -133,27 +145,16 @@ Route::prefix('admin')->name('admin.')->group(function () {
     // 2.1 Khách vãng lai cố vào Admin
     Route::middleware('guest:web')->group(function () {
         Route::get('/login', [UserAuthController::class, 'showLoginForm'])->name('login');
-        Route::post('/login', [UserAuthController::class, 'login'])->name('login.submit');
+        Route::post('/login', [UserAuthController::class, 'login'])->middleware('throttle:5,1')->name('login.submit');
     });
 
     // 2.2 Đã đăng nhập Admin (Tuyệt mật)
     Route::middleware('auth:web')->group(function () {
         Route::get('/dashboard', [UserAuthController::class, 'dashboard'])->name('dashboard');
 
-        // Phân hệ Widgets (Option Chain, Scanner)
-        Route::prefix('html')->name('html.')->group(function () {
-            Route::get('/', [UserAuthController::class, 'htmlIndex'])->name('index');
-            Route::get('/create', [UserAuthController::class, 'htmlCreate'])->name('create');
-            Route::post('/store', [UserAuthController::class, 'htmlStore'])->name('store');
-            Route::get('/{id}/edit', [UserAuthController::class, 'htmlEdit'])->name('edit');
-            Route::put('/{id}/update', [UserAuthController::class, 'htmlUpdate'])->name('update');
-            Route::delete('/{id}/delete', [UserAuthController::class, 'htmlDelete'])->name('delete');
-        });
-
         // Phân hệ duyệt Khách hàng
         Route::prefix('clients')->name('clients.')->group(function () {
             Route::get('/all', [UserAuthController::class, 'allClients'])->name('index');
-            Route::get('/pending', [UserAuthController::class, 'pendingClients'])->name('pending');
             Route::put('/{id}/update-status', [UserAuthController::class, 'updateStatus'])->name('update_status');
         });
 
@@ -163,17 +164,17 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
 
 
-Route::get('/clear-cache', function () {
-    Artisan::call('optimize:clear');
-    echo ('View clear succcess');
-    Artisan::call('route:clear');
-    echo ('route clear is available for configuration ');
+// Công cụ xoá cache (dùng trên Hostinger khi không có SSH) — CHỈ admin đã đăng nhập (/admin/login)
+Route::middleware('auth:web')->group(function () {
+    Route::get('/clear-cache', function () {
+        Artisan::call('optimize:clear');
+        echo ('View clear succcess');
+        Artisan::call('route:clear');
+        echo ('route clear is available for configuration ');
+    });
+
+    Route::prefix('clear')->group(function () {
+        Route::get('route', [ConfigController::class, 'clearRoute']);
+        Route::get('cache', [ConfigController::class, 'clearCache']);
+    });
 });
-
-
-Route::prefix('clear')->group(function () {
-    Route::get('route', [ConfigController::class, 'clearRoute']);
-    Route::get('cache', [ConfigController::class, 'clearCache']);
-});
-
-Route::get('/clear/route', [ConfigController::class, 'clearRoute']);

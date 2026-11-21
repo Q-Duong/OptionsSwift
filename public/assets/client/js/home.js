@@ -54,17 +54,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
     attachLoadingEffect("formLogin", "btnLogin", "Authenticating...");
     attachLoadingEffect("formRegister", "btnRegister", "Creating...");
+    attachLoadingEffect("formForgot", "btnForgot", "Sending...");
+    attachLoadingEffect("formReset", "btnReset", "Saving...");
+    attachLoadingEffect("formChangePassword", "btnChangePassword", "Saving...");
 
+    // Nút mua mới / dùng thử: chuyển sang trang Stripe Checkout (trang đó là bước xác nhận) -> chỉ hiện trạng thái đang xử lý.
+    // Đổi gói khi đang có gói dùng form .form-plan-change ở trang Pricing (có hộp xác nhận số tiền riêng).
     const pricingForms = document.querySelectorAll(".form-pricing");
     pricingForms.forEach(function (form) {
-        form.addEventListener("submit", function (event) {
-            const userConfirmed = confirm("Are you sure you want to switch to this plan? Any unused time on your current plan will be automatically credited to your account.");
-            
-            if (!userConfirmed) {
-                event.preventDefault();
-                return;
-            }
-            const btn = form.querySelector(".btn-pricing-neon");
+        form.addEventListener("submit", function () {
+            const btn = form.querySelector(".btn-pricing-neon, .btn-pricing-outline, .btn-trial");
             if (btn) {
                 btn.classList.add("is-loading");
                 const textSpan = btn.querySelector(".btn-text");
@@ -72,6 +71,71 @@ document.addEventListener("DOMContentLoaded", function () {
                     textSpan.innerText = "PROCESSING...";
                 }
             }
+        });
+    });
+
+    // Menu điều hướng trên mobile
+    const navToggle = document.getElementById("osNavToggle");
+    const nav = document.getElementById("osNav");
+    if (navToggle && nav) {
+        navToggle.addEventListener("click", function () {
+            const open = nav.classList.toggle("open");
+            navToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        });
+    }
+
+    // Trang chủ: đánh dấu mục menu (Features / Pricing) theo phần đang xem
+    const spyLinks = document.querySelectorAll(".os-nav-links a[data-spy]");
+    const spySections = Array.from(spyLinks)
+        .map((a) => document.getElementById(a.dataset.spy))
+        .filter(Boolean);
+    if (spySections.length && "IntersectionObserver" in window) {
+        const setActive = (id) => {
+            spyLinks.forEach((a) => a.classList.toggle("active", a.dataset.spy === id));
+        };
+        const visible = new Map();
+        const observer = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((e) => visible.set(e.target.id, e.isIntersecting));
+                const current = spySections.find((sec) => visible.get(sec.id));
+                setActive(current ? current.id : null);
+            },
+            { rootMargin: "-45% 0px -50% 0px" } // phần nằm giữa màn hình được coi là đang xem
+        );
+        spySections.forEach((sec) => observer.observe(sec));
+        spyLinks.forEach((a) => a.addEventListener("click", () => {
+            setActive(a.dataset.spy);
+            if (nav) nav.classList.remove("open");
+        }));
+    }
+
+    // Điều kiện mật khẩu: tô xanh từng mục khi gõ (khớp Password::defaults() phía server)
+    const pwChecks = {
+        len: (v) => v.length >= 8,
+        upper: (v) => /[A-Z]/.test(v),
+        lower: (v) => /[a-z]/.test(v),
+        num: (v) => /[0-9]/.test(v),
+        sym: (v) => /[^A-Za-z0-9]/.test(v),
+    };
+    document.querySelectorAll("[data-pw-rules]").forEach(function (list) {
+        const input = document.getElementById(list.dataset.pwRules);
+        if (!input) return;
+        const update = () => {
+            list.querySelectorAll("li[data-rule]").forEach((li) => {
+                li.classList.toggle("ok", pwChecks[li.dataset.rule](input.value));
+            });
+        };
+        input.addEventListener("input", update);
+        update();
+    });
+
+    // Nút "Cancel" trong ô sửa tại chỗ: khôi phục giá trị cũ và thu gọn lại
+    document.querySelectorAll("[data-close-details]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            const details = btn.closest("details");
+            const form = btn.closest("form");
+            if (form) form.reset();
+            if (details) details.open = false;
         });
     });
 });

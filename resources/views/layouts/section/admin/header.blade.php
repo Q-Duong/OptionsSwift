@@ -8,9 +8,6 @@
     </div>
 
     <div class="nav-tabs">
-        <a href="{{ route('admin.html.index') }}"
-            class="tab-link {{ request()->routeIs('admin.html.*') ? 'active' : '' }}">HTML Widgets</a>
-            
         <a href="{{ route('admin.clients.index') }}"
             class="tab-link {{ request()->routeIs('admin.clients.index') ? 'active' : '' }}">All Clients</a>
     </div>

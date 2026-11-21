@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\Client;
-use App\Models\Setting;
 use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -44,20 +43,17 @@ class ClientAuthController extends Controller
                 return redirect()->route('login')->with('error', 'SYSTEM ALERT: Your account has been suspended.');
             }
 
-            // 2. KIỂM TRA TRẠNG THÁI GÓI CƯỚC BẰNG CASHIER
-            // Kiểm tra xem khách có đang dùng gói thuê bao nào không (ví dụ tên gói mặc định là 'default')
-            $isSubscribed = $client->subscribed('default');
-
-            // Kiểm tra xem khách có đang trong thời gian Trial không (nếu bác setup trial qua Cashier)
-            $onTrial = $client->onGenericTrial() || $client->onTrial('default');
-
-            if (!$isSubscribed && !$onTrial) {
-                // Nếu không có gói nào đang active và cũng không trong thời gian free -> Ra đóng tiền
+            // 2. CHƯA CÓ QUYỀN XEM TERMINAL (không VIP, không có gói đang dùng / dùng thử / chờ hết kỳ) -> trang chọn gói
+            if (!$client->is_vip && !$client->subscribed('default')) {
                 return redirect()->route('client.pricing');
             }
 
-            // 3. MỌI THỨ OK -> DASHBOARD
-            return redirect()->intended(route('dashboard'));
+            // 3. CÓ QUYỀN -> LUÔN VÀO TERMINAL.
+            // Không dùng redirect()->intended(): trang "định vào" lưu từ trước (vd /pricing, /checkout, link xác thực email)
+            // sẽ kéo khách đang dùng thử / đã trả tiền sang trang chọn gói thay vì terminal.
+            $request->session()->forget('url.intended');
+
+            return redirect()->route('dashboard');
         }
 
         return back()->withErrors(['email' => 'The provided credentials do not match our records.'])->onlyInput('email');
@@ -82,7 +78,7 @@ class ClientAuthController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:clients'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'confirmed', \Illuminate\Validation\Rules\Password::defaults()],
             'plan_type' => ['nullable', 'string'], // Chứa mã Price ID từ form (VD: price_123xxx)
             'disclaimer' => ['accepted'],
         ]);
@@ -108,16 +104,18 @@ class ClientAuthController extends Controller
         return redirect()->route('verification.notice');
     }
 
-    public function serveSecureHtml($key)
-    {
-        if (!Storage::exists("public/html/{$key}.html")) abort(404);
-        return response(Storage::get("public/html/{$key}.html"))->header('Content-Type', 'text/html');
-    }
-
     public function dashboard()
     {
         $user = Auth::guard('client')->user();
-        $widgets = Setting::orderBy('id', 'desc')->get();
-        return view('pages.client.dashboard.index', compact('user', 'widgets'));
+
+        // Thiếu / sai cấu hình terminal (vd chưa đặt TERMINAL_SHARED_SECRET) -> báo lỗi thân thiện thay vì trang 500
+        try {
+            $terminalUrl = \App\Services\TerminalToken::iframeUrl($user);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Không tạo được link terminal: ' . $e->getMessage());
+            $terminalUrl = null;
+        }
+
+        return view('pages.client.dashboard.index', compact('user', 'terminalUrl'));
     }
 }

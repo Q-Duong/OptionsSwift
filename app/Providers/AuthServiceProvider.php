@@ -28,7 +28,7 @@ class AuthServiceProvider extends ServiceProvider
         // Thay đổi cấu trúc Mail xác thực mặc định của Laravel
         VerifyEmail::toMailUsing(function ($notifiable, $url) {
             return (new MailMessage)
-                ->subject('🔒 Verify your email to activate your Options Swift account')
+                ->subject('🔒 Verify your email to activate your PhoHoaViet account')
                 ->view('emails.verify_email', [
                     'user' => $notifiable,
                     'verificationUrl' => $url
