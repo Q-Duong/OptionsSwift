@@ -1,5 +1,7 @@
 # Checklist lên production — phohoaviet.com (Hostinger)
 
+> **Đã deploy lần đầu 2026-11-23** bằng `scripts/deploy.sh`. Còn mở: bên terminal làm HTTPS + `TERMINAL_SHARED_SECRET`; `plans:migrate-legacy`.
+
 Làm lần lượt từ trên xuống. Đánh dấu `[x]` khi xong.
 
 ## 1. Stripe (live mode)

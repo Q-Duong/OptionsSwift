@@ -6,7 +6,13 @@
 #
 # Giữ nguyên trên server: .env, vendor, node_modules, storage, bootstrap/cache,
 # public_html/index.php (đã sửa đường dẫn sang ../OptionsSwift) và symlink public_html/storage.
-# Sau khi đẩy: chạy các lệnh composer / migrate / cache trên server (docs/production-checklist.md).
+# Hostinger TẮT proc_open -> KHÔNG chạy được composer trên server. vendor trên server khớp composer.lock (07/2026).
+# Nếu đổi composer.json/lock: chạy `composer install --no-dev -o` ở local vào thư mục tạm rồi rsync vendor/ lên.
+# Sau khi đẩy, trên server (cd ~/domains/phohoaviet.com/OptionsSwift):
+#   php artisan down --retry=60   (trước khi đẩy, nếu có migration)
+#   php artisan package:discover && php artisan migrate --force && php artisan optimize:clear \
+#     && php artisan config:cache && php artisan route:cache && php artisan view:cache && php artisan up
+# Đổi CSS/JS thì tăng VERSION_RESOURCE trong .env server rồi config:cache.
 set -euo pipefail
 
 HOST="u355882793@76.13.200.232"
@@ -40,4 +46,4 @@ rsync "${FLAGS[@]}" -e "$SSH" \
     --exclude='/index.php' --exclude='/storage' --exclude='.DS_Store' \
     public/ "$HOST:$REMOTE/public_html/"
 
-echo "Xong. Tiếp theo: SSH vào server chạy composer / migrate / cache."
+echo "Xong. Tiếp theo: SSH vào server chạy package:discover / migrate / cache (xem đầu file)."

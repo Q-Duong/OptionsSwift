@@ -62,9 +62,9 @@ STRIPE_PRICE_ANNUAL=price_1UeacIQlBm9eWyRYB0FitUuz        # Annual Pro $900
 STRIPE_TRIAL_DAYS=14
 
 # Gói giá cũ (live) — lấy giá trị đang nằm trong .env production ở các biến cũ
-STRIPE_LEGACY_PRICE_QUARTERLY=price_...     # trước đây là STRIPE_PRICE_QUARTERLY
-STRIPE_LEGACY_PRICE_SEMI_ANNUAL=price_...   # trước đây là STRIPE_PRICE_SEMI_ANNUAL
-STRIPE_LEGACY_PRICE_ANNUAL=price_...        # trước đây là STRIPE_PRICE_ANNUAL
+STRIPE_LEGACY_PRICE_QUARTERLY=price_1TmQZXQlBm9eWyRYuBXqNN3j     # Quarterly $120 (cũ: STRIPE_PRICE_QUARTERLY = STRIPE_PRICE_ID)
+STRIPE_LEGACY_PRICE_SEMI_ANNUAL=price_1TmQbRQlBm9eWyRYKngjaqav   # Semi-Annual $210
+STRIPE_LEGACY_PRICE_ANNUAL=price_1TmQdfQlBm9eWyRYEKDjcRag        # Annual $360
 ```
 
 Price ID không phải bí mật, nhưng **key `sk_live_...` và `whsec_...` thì có** — không dán vào file này hay chat.
