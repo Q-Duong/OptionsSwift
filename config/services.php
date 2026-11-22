@@ -48,8 +48,10 @@ return [
 
     // Server terminal ngoài: dashboard nhúng iframe tới url này kèm token ký (App\Services\TerminalToken)
     'terminal' => [
-        'url' => env('TERMINAL_URL', 'http://45.90.223.91:3000'),
+        'url' => env('TERMINAL_URL', 'https://terminal.phohoaviet.com'),
         'secret' => env('TERMINAL_SHARED_SECRET'),       // dùng chung với server terminal, >= 32 ký tự
         'token_ttl' => (int) env('TERMINAL_TOKEN_TTL', 120), // giây
+        // Dashboard gửi token mới vào iframe mỗi N giây để server terminal gia hạn phiên (phiên bên đó sống 15 phút)
+        'refresh_interval' => (int) env('TERMINAL_REFRESH_INTERVAL', 300),
     ],
 ];

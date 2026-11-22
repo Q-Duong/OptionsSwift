@@ -5,9 +5,10 @@ Làm lần lượt từ trên xuống. Đánh dấu `[x]` khi xong.
 ## 1. Stripe (live mode)
 
 - [ ] Bấm **Switch to live account** trên Stripe Dashboard (các bước dưới đều làm ở live, không phải Sandbox).
-- [ ] Tạo 3 gói giống Sandbox: **PhoHoaViet Monthly Pro** $100/month, **6-Month Pro** $500/6 months, **Annual Pro** $900/year → copy 3 mã `price_...` live.
+- [x] Tạo 3 gói live theo `docs/stripe-products.md` (ID đã ghi trong file đó): **Monthly Pro** $100/month, **6-Month Pro** $500/6 months, **Annual Pro** $900/year → copy 3 mã `price_...` live.
 - [ ] Ghi lại 3 mã giá **cũ** live (Quarterly $120, Semi-Annual $210, Annual $360) cho `STRIPE_LEGACY_PRICE_*`.
-- [ ] **Developers → Webhooks → Add endpoint**:
+- [x] **Webhook live**: đã sửa webhook cũ "Options Swift Live Webhook" → `PhoHoaViet Live Webhook`, URL mới, 9 sự kiện (2026-11-23). **Đang Disabled — bật (Enable) ngay sau khi deploy**, rồi Reveal signing secret so với `STRIPE_WEBHOOK_SECRET` trên server.
+- [ ] ~~Developers → Webhooks → Add endpoint~~ (không cần, dùng lại webhook cũ). Tham khảo cấu hình:
   - URL: `https://phohoaviet.com/stripe/webhook`
   - Sự kiện cần bật:
     - `customer.subscription.created`
@@ -19,8 +20,9 @@ Làm lần lượt từ trên xuống. Đánh dấu `[x]` khi xong.
     - `customer.updated`
     - `customer.deleted`
   - Copy **Signing secret** (`whsec_...`) → `STRIPE_WEBHOOK_SECRET`.
-- [ ] **Settings → Billing → Customer portal** (live): tắt *Let customers switch plans*, tắt *Let customers cancel*, bỏ tick cho sửa *Email address*. Bấm **Save changes**.
-- [ ] **Settings → Business**: đổi tên hiển thị thành **PhoHoaViet** (hiện trên trang thanh toán và hoá đơn).
+- [x] **Settings → Billing → Customer portal** (live, xong 2026-11-23): tắt *Let customers switch plans*, tắt *Let customers cancel*, bỏ tick cho sửa *Email address*. Bấm **Save changes**.
+- [x] **Settings → Business**: đổi tên hiển thị thành **PhoHoaViet** (xong 2026-11-23) (hiện trên trang thanh toán và hoá đơn).
+- [x] **Settings → Branding** + Customer portal → Business information: logo PHV, màu, headline, link Terms / Privacy (xong 2026-11-23).
 
 ## 2. `.env` trên Hostinger
 
@@ -76,4 +78,6 @@ TERMINAL_TOKEN_TTL=120
 ## 6. Terminal (bên quản lý server 45.90.223.91)
 
 - [ ] Gửi `docs/terminal-integration.md` + `TERMINAL_SHARED_SECRET` (kênh riêng).
-- [ ] Khi họ xong: đổi `TERMINAL_URL` thành `https://terminal.phohoaviet.com`, kiểm tra dashboard hiện terminal.
+- [x] DNS: bản ghi A `terminal` → 45.90.223.91 trên hPanel (đã trỏ đúng 2026-11-22).
+- [ ] Bên terminal cài nginx + SSL (mục "Cài đặt mẫu" trong `docs/terminal-integration.md`); `https://terminal.phohoaviet.com` mở được.
+- [ ] `.env` production: `TERMINAL_URL=https://terminal.phohoaviet.com` (code + local đã đổi), kiểm tra dashboard hiện terminal.

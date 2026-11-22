@@ -5,11 +5,6 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Models\User;
-use App\Models\Client;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
-use Carbon\Carbon;
 
 class UserAuthController extends Controller
 {
@@ -30,11 +25,12 @@ class UserAuthController extends Controller
 
         if (Auth::guard('web')->attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
+
             return redirect()->intended(route('admin.dashboard'));
         }
 
         return back()->withErrors([
-            'email' => 'Thông tin đăng nhập không chính xác hoặc không có quyền truy cập.',
+            'email' => 'Invalid credentials or you do not have admin access.',
         ])->onlyInput('email');
     }
 

@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <title>Đăng nhập quản trị · PhoHoaViet</title>
+    <title>Admin login · PhoHoaViet</title>
     <link rel="icon" href="{{ versionResource('favicon.ico') }}" sizes="any">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,11 +20,11 @@
                 <img src="{{ versionResource('assets/images/logo/phohoaviet-logo.png') }}" alt="PhoHoaViet" width="44" height="44">
                 <div>
                     <div class="os-brand-name">PhoHoa<span>Viet</span></div>
-                    <span class="os-badge os-badge-bear" style="margin-top:4px;">Quản trị</span>
+                    <span class="os-badge os-badge-bear" style="margin-top:4px;">Admin</span>
                 </div>
             </div>
-            <h1 style="font-size:24px; font-weight:800; margin-bottom:6px;">Đăng nhập quản trị</h1>
-            <p class="text-muted" style="margin-bottom:22px; font-size:14px;">Chỉ dành cho quản trị viên.</p>
+            <h1 style="font-size:24px; font-weight:800; margin-bottom:6px;">Admin login</h1>
+            <p class="text-muted" style="margin-bottom:22px; font-size:14px;">Administrators only.</p>
 
             @if (session('error'))
                 <div class="os-alert os-alert-error"><span>{{ session('error') }}</span></div>
@@ -40,13 +40,13 @@
                     @enderror
                 </div>
                 <div class="os-field">
-                    <label class="os-label" for="password">Mật khẩu</label>
+                    <label class="os-label" for="password">Password</label>
                     <input class="os-input" type="password" id="password" name="password" autocomplete="current-password" required>
                 </div>
                 <label class="os-check" style="margin-bottom:18px;">
-                    <input type="checkbox" name="remember" value="1"> <span>Ghi nhớ đăng nhập</span>
+                    <input type="checkbox" name="remember" value="1"> <span>Remember me</span>
                 </label>
-                <button type="submit" class="os-btn os-btn-primary os-btn-lg os-btn-block">Đăng nhập</button>
+                <button type="submit" class="os-btn os-btn-primary os-btn-lg os-btn-block">Log in</button>
             </form>
         </div>
     </div>

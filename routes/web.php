@@ -134,6 +134,8 @@ Route::middleware(['auth:client', 'client.banned'])->group(function () {
     // =================================================================
     Route::middleware(['client.approved'])->group(function () {
         Route::get('/dashboard', [ClientAuthController::class, 'dashboard'])->name('dashboard');
+        // Token mới cho iframe terminal (dashboard gọi định kỳ để gia hạn phiên bên terminal)
+        Route::get('/terminal/token', [ClientAuthController::class, 'terminalToken'])->middleware('throttle:20,1')->name('terminal.token');
     });
 });
 
@@ -162,6 +164,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('/{id}/toggle-ban', [AdminController::class, 'toggleBan'])->whereNumber('id')->name('toggle_ban');
             Route::post('/{id}/toggle-vip', [AdminController::class, 'toggleVip'])->whereNumber('id')->name('toggle_vip');
             Route::post('/{id}/resend-verification', [AdminController::class, 'resendVerification'])->whereNumber('id')->name('resend_verification');
+            Route::delete('/{id}', [AdminController::class, 'destroyClient'])->whereNumber('id')->name('destroy');
+            Route::post('/purge-junk', [AdminController::class, 'purgeJunkClients'])->name('purge_junk');
         });
 
         // Thanh toán

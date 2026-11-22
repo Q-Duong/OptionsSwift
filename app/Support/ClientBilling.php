@@ -12,14 +12,14 @@ use Carbon\Carbon;
 class ClientBilling
 {
     public const FILTERS = [
-        'trial' => 'Đang dùng thử',
-        'paying' => 'Đang trả phí',
-        'canceling' => 'Đã huỷ, chờ hết kỳ',
-        'past_due' => 'Thanh toán lỗi',
-        'expired' => 'Hết hạn',
-        'none' => 'Chưa có gói',
+        'trial' => 'On trial',
+        'paying' => 'Paying',
+        'canceling' => 'Canceling',
+        'past_due' => 'Past due',
+        'expired' => 'Expired',
+        'none' => 'No plan',
         'vip' => 'VIP',
-        'denied' => 'Bị khoá',
+        'denied' => 'Suspended',
     ];
 
     public static function summary(Client $client): array
@@ -32,31 +32,31 @@ class ClientBilling
         $base = ['plan' => $plan, 'subscription' => $sub, 'until' => null];
 
         if ($client->is_vip) {
-            return $base + ['key' => 'vip', 'label' => 'VIP trọn đời', 'badge' => 'os-badge-gold'];
+            return $base + ['key' => 'vip', 'label' => 'Lifetime VIP', 'badge' => 'os-badge-gold'];
         }
-        if (!$sub) {
-            return $base + ['key' => 'none', 'label' => 'Chưa có gói', 'badge' => ''];
+        if (! $sub) {
+            return $base + ['key' => 'none', 'label' => 'No plan', 'badge' => ''];
         }
         if ($sub->onTrial()) {
-            return array_merge($base, ['key' => 'trial', 'label' => 'Đang dùng thử', 'badge' => 'os-badge-info', 'until' => $sub->trial_ends_at]);
+            return array_merge($base, ['key' => 'trial', 'label' => 'On trial', 'badge' => 'os-badge-info', 'until' => $sub->trial_ends_at]);
         }
         if ($sub->onGracePeriod()) {
-            return array_merge($base, ['key' => 'canceling', 'label' => 'Đã huỷ, chờ hết kỳ', 'badge' => 'os-badge-warn', 'until' => $sub->ends_at]);
+            return array_merge($base, ['key' => 'canceling', 'label' => 'Canceling', 'badge' => 'os-badge-warn', 'until' => $sub->ends_at]);
         }
         if (in_array($sub->stripe_status, ['past_due', 'unpaid', 'incomplete'], true)) {
-            return $base + ['key' => 'past_due', 'label' => 'Thanh toán lỗi', 'badge' => 'os-badge-bear'];
+            return $base + ['key' => 'past_due', 'label' => 'Past due', 'badge' => 'os-badge-bear'];
         }
         if ($sub->active()) {
-            return $base + ['key' => 'paying', 'label' => 'Đang trả phí', 'badge' => 'os-badge-bull'];
+            return $base + ['key' => 'paying', 'label' => 'Paying', 'badge' => 'os-badge-bull'];
         }
 
-        return array_merge($base, ['key' => 'expired', 'label' => 'Hết hạn', 'badge' => '', 'until' => $sub->ends_at]);
+        return array_merge($base, ['key' => 'expired', 'label' => 'Expired', 'badge' => '', 'until' => $sub->ends_at]);
     }
 
     // Doanh thu quy ra mỗi tháng của 1 gói (vd $900/12 tháng = $75)
     public static function monthlyValue(?array $plan): float
     {
-        if (!$plan || empty($plan['months'])) {
+        if (! $plan || empty($plan['months'])) {
             return 0;
         }
 
@@ -65,7 +65,7 @@ class ClientBilling
 
     public static function stripeCustomerUrl(?string $stripeId): ?string
     {
-        if (!$stripeId) {
+        if (! $stripeId) {
             return null;
         }
         $test = str_starts_with((string) config('cashier.secret'), 'sk_test_') ? 'test/' : '';
@@ -75,6 +75,6 @@ class ClientBilling
 
     public static function date(?Carbon $date): string
     {
-        return $date ? $date->format('d/m/Y') : '—';
+        return $date ? $date->format('M d, Y') : '—';
     }
 }

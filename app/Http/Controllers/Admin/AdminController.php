@@ -7,20 +7,21 @@ use App\Models\Client;
 use App\Models\Order;
 use App\Support\AdminStats;
 use App\Support\ClientBilling;
+use App\Support\PlanChange;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Trang quản trị (guard web). Giao diện admin luôn tiếng Việt.
+ * Trang quản trị (guard web). Giao diện admin luôn tiếng Anh.
  */
 class AdminController extends Controller
 {
     public function __construct()
     {
         $this->middleware(function ($request, $next) {
-            App::setLocale('vi');
+            App::setLocale('en');
 
             return $next($request);
         });
@@ -52,7 +53,49 @@ class AdminController extends Controller
             'search' => $search,
             'filters' => ClientBilling::FILTERS,
             'counts' => $this->filterCounts(),
+            'junkCount' => Client::junk(self::JUNK_DAYS)->count(),
+            'junkDays' => self::JUNK_DAYS,
         ]);
+    }
+
+    // Tài khoản rác: chưa xác thực email, chưa từng trả tiền, đăng ký quá N ngày
+    private const JUNK_DAYS = 7;
+
+    public function destroyClient(int $id)
+    {
+        $client = Client::findOrFail($id);
+
+        if (! $client->isDeletable()) {
+            return back()->with('error', 'This customer has payment history, a Stripe account or VIP, so they cannot be deleted. Suspend the account instead.');
+        }
+
+        $email = $client->email;
+        $this->deleteClients(Client::whereKey($client->getKey()));
+        Log::info("Admin xoá khách {$email} (#{$id}).");
+
+        return redirect()->route('admin.clients.index')->with('success', "Deleted {$email}.");
+    }
+
+    public function purgeJunkClients()
+    {
+        $count = $this->deleteClients(Client::junk(self::JUNK_DAYS));
+        Log::info("Admin dọn {$count} tài khoản rác.");
+
+        return redirect()->route('admin.clients.index')->with('success', $count
+            ? "Deleted {$count} junk account(s)."
+            : 'No junk accounts to delete.');
+    }
+
+    // Xoá khách + token đặt lại mật khẩu của họ. Chỉ gọi với query đã lọc deletable().
+    private function deleteClients($query): int
+    {
+        $count = 0;
+        $query->select('id', 'email')->chunkById(200, function ($clients) use (&$count) {
+            \Illuminate\Support\Facades\DB::table('password_resets')->whereIn('email', $clients->pluck('email'))->delete();
+            $count += Client::whereIn('id', $clients->pluck('id'))->deletable()->delete();
+        });
+
+        return $count;
     }
 
     public function exportClients(Request $request): StreamedResponse
@@ -61,19 +104,19 @@ class AdminController extends Controller
 
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF"); // BOM để Excel đọc đúng tiếng Việt
-            fputcsv($out, ['ID', 'Họ tên', 'Email', 'Email đã xác thực', 'Ngày đăng ký', 'Trạng thái gói', 'Gói', 'Hạn', 'Tài khoản', 'Tổng đã trả (USD)']);
+            fwrite($out, "\xEF\xBB\xBF"); // BOM để Excel đọc đúng UTF-8 (tên khách có dấu)
+            fputcsv($out, ['ID', 'Name', 'Email', 'Email verified', 'Signed up', 'Plan status', 'Plan', 'Until', 'Account', 'Total paid (USD)']);
             foreach ($rows as $r) {
                 $c = $r['client'];
                 fputcsv($out, [
-                    $c->id, $c->name, $c->email, $c->email_verified_at ? 'Có' : 'Chưa',
+                    $c->id, $c->name, $c->email, $c->email_verified_at ? 'Yes' : 'No',
                     $c->created_at?->format('Y-m-d'), $r['label'], $r['plan']['name'] ?? '',
-                    $r['until']?->format('Y-m-d') ?? '', $c->status === 'denied' ? 'Bị khoá' : 'Hoạt động',
+                    $r['until']?->format('Y-m-d') ?? '', $c->status === 'denied' ? 'Suspended' : 'Active',
                     number_format((float) $r['paid'], 2, '.', ''),
                 ]);
             }
             fclose($out);
-        }, 'khach-hang-' . now()->format('Ymd-His') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }, 'customers-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function showClient(int $id)
@@ -87,6 +130,7 @@ class AdminController extends Controller
             'orders' => $orders,
             'paid' => $orders->whereIn('status', ['paid', 'completed', 'succeeded'])->sum('amount'),
             'stripeUrl' => ClientBilling::stripeCustomerUrl($client->stripe_id),
+            'deletable' => $client->isDeletable(),
         ]);
     }
 
@@ -97,43 +141,51 @@ class AdminController extends Controller
         $client->forceFill(['status' => $client->status === 'denied' ? 'active' : 'denied'])->save();
 
         return back()->with('success', $client->status === 'denied'
-            ? "Đã khoá tài khoản {$client->email}."
-            : "Đã mở khoá tài khoản {$client->email}.");
+            ? "Suspended {$client->email}."
+            : "Unsuspended {$client->email}.");
     }
 
     // Cấp / bỏ VIP. Cấp VIP cho khách đang có gói Stripe -> huỷ gói Stripe NGAY để không thu tiền nữa.
     public function toggleVip(int $id)
     {
         $client = Client::findOrFail($id);
-        $makeVip = !$client->is_vip;
+        $makeVip = ! $client->is_vip;
 
         if ($makeVip && $client->subscribed('default')) {
             try {
-                $client->subscription('default')->cancelNow();
+                $subscription = $client->subscription('default');
+                // Gỡ lịch hạ gói đang chờ (nếu có) trước khi huỷ, giống luồng khách tự huỷ gói
+                PlanChange::releaseSchedule($subscription);
+                $subscription->cancelNow();
                 Log::info("Huỷ gói Stripe của {$client->email} vì được cấp VIP.");
             } catch (\Throwable $e) {
-                Log::error('Huỷ gói khi cấp VIP lỗi: ' . $e->getMessage());
+                Log::error('Huỷ gói khi cấp VIP lỗi: '.$e->getMessage());
 
-                return back()->with('error', 'Không huỷ được gói Stripe hiện tại nên chưa cấp VIP. Vui lòng thử lại hoặc huỷ gói trên Stripe trước.');
+                return back()->with('error', 'Could not cancel the current Stripe subscription, so VIP was not granted. Please try again or cancel it in Stripe first.');
             }
         }
 
-        $client->forceFill(['is_vip' => $makeVip])->save();
+        $data = ['is_vip' => $makeVip];
+        // Cấp VIP thì không còn nợ tiền gói nữa: bỏ trạng thái past_due (giữ nguyên nếu đang bị khoá)
+        if ($makeVip && $client->status === 'past_due') {
+            $data['status'] = 'active';
+        }
+        $client->forceFill($data)->save();
 
         return back()->with('success', $makeVip
-            ? "Đã cấp VIP trọn đời cho {$client->email}."
-            : "Đã bỏ VIP của {$client->email}. Khách cần mua gói để tiếp tục dùng terminal.");
+            ? "Granted lifetime VIP to {$client->email}."
+            : "Removed VIP from {$client->email}. They need to buy a plan to keep using the terminal.");
     }
 
     public function resendVerification(int $id)
     {
         $client = Client::findOrFail($id);
         if ($client->hasVerifiedEmail()) {
-            return back()->with('warning', 'Email của khách này đã được xác thực.');
+            return back()->with('warning', 'This customer\'s email is already verified.');
         }
         $client->sendEmailVerificationNotification();
 
-        return back()->with('success', "Đã gửi lại email xác thực tới {$client->email}.");
+        return back()->with('success', "Verification email resent to {$client->email}.");
     }
 
     // ====================== THANH TOÁN ======================
@@ -167,7 +219,7 @@ class AdminController extends Controller
         return $query->get()
             ->map(fn ($c) => ClientBilling::summary($c) + ['client' => $c, 'paid' => (float) $c->paid])
             ->filter(function ($r) use ($filter) {
-                if (!$filter || !array_key_exists($filter, ClientBilling::FILTERS)) {
+                if (! $filter || ! array_key_exists($filter, ClientBilling::FILTERS)) {
                     return true;
                 }
 

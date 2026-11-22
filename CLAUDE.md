@@ -4,7 +4,7 @@ Quy tắc làm việc cho Claude trong dự án này. Đọc file này trước 
 
 ## Giao tiếp
 - Trả lời bằng **tiếng Việt**. Comment trong code PHP/JS cũng viết tiếng Việt (giống code hiện có).
-- Text hiển thị cho khách hàng (client) viết **tiếng Anh**; text trong trang admin viết **tiếng Việt**.
+- Text hiển thị cho khách hàng (client) viết **tiếng Anh**; trang admin viết **toàn bộ tiếng Anh** (đổi ngày 2026-11-21).
 - Không tự commit / push khi chưa được yêu cầu.
 
 ## Tổng quan
@@ -24,10 +24,11 @@ Quy tắc làm việc cho Claude trong dự án này. Đọc file này trước 
 
 ## Kiến trúc chính
 - **2 guard đăng nhập**: `client` (khách hàng, model `Client`) và `web` (admin, model `User`). Route admin nằm dưới prefix `admin.`.
-- **Admin** (`/admin`, guard `web`, luôn tiếng Việt, layout `layouts/admin.blade.php`, controller `Admin\AdminController`):
+- **Admin** (`/admin`, guard `web`, luôn tiếng Anh (ép locale `en`), layout `layouts/admin.blade.php`, controller `Admin\AdminController`):
   - Tổng quan: số khách, dùng thử, trả phí, MRR ước tính, doanh thu (từ bảng `orders`), biểu đồ 6 tháng, sắp hết dùng thử, thanh toán lỗi (`App\Support\AdminStats`).
   - Khách hàng: tìm kiếm, lọc theo trạng thái gói (`App\Support\ClientBilling::summary`), xuất CSV, trang chi tiết (lịch sử gói + thanh toán), khoá/mở, cấp/bỏ VIP (cấp VIP = huỷ ngay gói Stripe), gửi lại email xác thực, link sang Stripe.
   - Thanh toán: danh sách hoá đơn, lọc thất bại, doanh thu 12 tháng.
+  - Xoá khách: chỉ khách **chưa từng dính tiền** (`Client::deletable()`: không `stripe_id`, không gói, không hoá đơn, không VIP). Nút "Delete junk accounts" xoá hàng loạt `Client::junk()` (thêm điều kiện chưa xác thực email + đăng ký quá 7 ngày). Khách đã trả tiền chỉ được khoá.
   - Hoàn tiền / sửa gói thủ công làm trên Stripe Dashboard (admin chỉ có link).
 - **Phân lớp middleware cho client** (`routes/web.php`):
   1. `auth:client` + `client.banned`: bắt buộc đăng nhập, chưa bị khóa (`status = denied`).
@@ -38,8 +39,9 @@ Quy tắc làm việc cho Claude trong dự án này. Đọc file này trước 
 - `/dashboard` nhúng iframe tới `TERMINAL_URL` kèm `?token=<JWT>` (`App\Services\TerminalToken::iframeUrl`).
 - Token là JWT HS256 ký bằng `TERMINAL_SHARED_SECRET` (≥ 32 ký tự, dùng chung với server terminal), hạn `TERMINAL_TOKEN_TTL` giây (mặc định 120), có `jti` dùng 1 lần. Payload chỉ gồm `iss, aud="options-terminal", sub=<client id>, iat, exp, jti`; không đưa email hay thông tin cá nhân vào.
 - Server terminal tự kiểm tra token, tạo cookie phiên riêng, và gọi API/SSE trên domain của nó. Laravel **không proxy** dữ liệu terminal.
+- **Gia hạn phiên**: phiên bên terminal sống 15 phút. Dashboard gọi `GET /terminal/token` (route `terminal.token`, trong `client.approved`) mỗi `TERMINAL_REFRESH_INTERVAL` giây (300) rồi `postMessage({type:'phv:terminal-token'})` vào iframe; mất quyền → trang tự reload. Terminal báo hết phiên bằng `phv:terminal-expired`.
 - Đặc tả gửi người quản lý server terminal: `docs/terminal-integration.md`. Đổi format token thì phải cập nhật file này và báo họ.
-- `TERMINAL_URL` hiện là `http://45.90.223.91:3000`; sẽ đổi sang `https://terminal.phohoaviet.com` khi bên terminal làm xong.
+- `TERMINAL_URL=https://terminal.phohoaviet.com` (DNS A `terminal` → 45.90.223.91 tạo trên hPanel 2026-11-22; HTTPS/nginx do bên terminal cài). IP cũ `http://45.90.223.91:3000` sẽ bị đóng.
 
 ## Song ngữ (EN / VI)
 - **English mặc định**, Tiếng Việt tuỳ chọn. Middleware `SetLocale` (nhóm web): `?lang=` → URL `/vi` → cookie `locale` → `en`.
@@ -91,7 +93,7 @@ Quy tắc làm việc cho Claude trong dự án này. Đọc file này trước 
 - Xóa cache: `php artisan optimize:clear`, hoặc mở `/clear-cache`, `/clear/cache`, `/clear/route` (**chỉ admin đã đăng nhập** `/admin/login`).
 - Chạy local: `PHP_CLI_SERVER_WORKERS=8 php artisan serve --no-reload`. **Bắt buộc `--no-reload`**: không có cờ này, mỗi lần sửa `.env` artisan khởi động lại server nhưng bỏ lại 8 worker cũ giữ cổng 8000 → nhiều server chồng nhau, trang lúc treo lúc không. Sửa `.env` xong **bắt buộc** Ctrl+C và chạy lại (worker giữ giá trị `.env` cũ, kể cả `VERSION_RESOURCE`).
 - Format PHP: `./vendor/bin/pint` (chỉ chạy trên file mình sửa).
-- **Test**: `php artisan test` — 51 test offline (gồm `LocaleTest`, `AdminTest`) (đăng nhập, chặn lách gói, checkout, webhook, quên mật khẩu, tài khoản, SEO, token terminal), chạy trên **SQLite in-memory** (phpunit.xml), không bao giờ đụng DB thật. `tests/TestCase.php` có `makeClient()`, `giveSubscription()`, `useFakePrices()`.
+- **Test**: `php artisan test` — 57 test offline (gồm `LocaleTest`, `AdminTest`) (đăng nhập, chặn lách gói, checkout, webhook, quên mật khẩu, tài khoản, SEO, token terminal), chạy trên **SQLite in-memory** (phpunit.xml), không bao giờ đụng DB thật. `tests/TestCase.php` có `makeClient()`, `giveSubscription()`, `useFakePrices()`.
 - Test với Stripe Sandbox: `RUN_STRIPE_TESTS=1 php artisan test --group=stripe` (nâng / hạ / huỷ / resume / chuyển giá cũ; chỉ chạy với `sk_test_`, tự xoá khách trên Stripe).
 - **Sửa phần thanh toán / đăng nhập thì chạy lại cả 2 lệnh trên trước khi commit.**
 

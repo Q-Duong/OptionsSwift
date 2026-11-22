@@ -45,9 +45,18 @@ class TerminalToken
     // URL đầy đủ để nhúng vào iframe ở dashboard
     public static function iframeUrl(Client $client): string
     {
-        $base = rtrim((string) config('services.terminal.url'), '/') . '/';
+        $base = rtrim((string) config('services.terminal.url'), '/').'/';
 
-        return $base . '?' . http_build_query(['token' => self::make($client)]);
+        return $base.'?'.http_build_query(['token' => self::make($client)]);
+    }
+
+    // Origin của server terminal (scheme://host[:port]) — dùng làm targetOrigin cho postMessage
+    public static function origin(): string
+    {
+        $parts = parse_url((string) config('services.terminal.url'));
+        $origin = ($parts['scheme'] ?? 'https').'://'.($parts['host'] ?? '');
+
+        return isset($parts['port']) ? $origin.':'.$parts['port'] : $origin;
     }
 
     private static function base64Url(string $data): string

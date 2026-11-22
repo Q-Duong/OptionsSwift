@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Models\Client;
 use App\Models\Order;
-use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
 /**
@@ -52,7 +51,7 @@ class AdminStats
 
     private static function byPlan(Collection $summaries): array
     {
-        return $summaries->groupBy(fn ($s) => $s['plan']['name'] ?? 'Không xác định')
+        return $summaries->groupBy(fn ($s) => $s['plan']['name'] ?? 'Unknown')
             ->map(fn ($group) => $group->count())
             ->sortDesc()
             ->all();
@@ -71,7 +70,7 @@ class AdminStats
         $out = [];
         for ($i = 0; $i < $months; $i++) {
             $m = $start->copy()->addMonths($i);
-            $out[] = ['label' => 'T' . $m->format('n/y'), 'value' => $rows[$m->format('Y-m')] ?? 0.0];
+            $out[] = ['label' => $m->format("M 'y"), 'value' => $rows[$m->format('Y-m')] ?? 0.0];
         }
 
         return $out;

@@ -107,6 +107,44 @@ class AuthFlowTest extends TestCase
             ->assertSee('Free trial');
     }
 
+    public function test_dashboard_sends_refreshed_terminal_tokens_only_to_terminal_origin(): void
+    {
+        $client = $this->makeClient(['is_vip' => true]);
+
+        $this->actingAs($client, 'client')->get('/dashboard')
+            ->assertOk()
+            ->assertSee('"https:\/\/terminal.test"', false)   // targetOrigin của postMessage
+            ->assertSee('phv:terminal-token', false);
+    }
+
+    public function test_terminal_token_endpoint_issues_fresh_single_use_tokens(): void
+    {
+        $client = $this->makeClient();
+        $this->giveSubscription($client, 'active');
+
+        $a = $this->actingAs($client, 'client')->getJson('/terminal/token')->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')->json();
+        $b = $this->actingAs($client, 'client')->getJson('/terminal/token')->json();
+
+        $this->assertNotSame($a['token'], $b['token']);
+        $payload = json_decode(base64_decode(strtr(explode('.', $a['token'])[1], '-_', '+/')), true);
+        $this->assertSame((string) $client->id, $payload['sub']);
+        $this->assertSame('options-terminal', $payload['aud']);
+    }
+
+    public function test_terminal_token_endpoint_refuses_customers_who_lost_access(): void
+    {
+        $this->getJson('/terminal/token')->assertUnauthorized();
+
+        $noPlan = $this->makeClient();
+        $this->actingAs($noPlan, 'client')->get('/terminal/token')->assertRedirect(route('client.pricing'));
+
+        $banned = $this->makeClient(['is_vip' => true, 'status' => 'denied']);
+        $res = $this->actingAs($banned, 'client')->get('/terminal/token');
+        $this->assertTrue($res->isRedirect(), 'suspended customer gets no token');
+        $this->assertArrayNotHasKey('token', (array) json_decode($res->getContent(), true));
+    }
+
     public function test_dashboard_shows_maintenance_instead_of_500_when_terminal_secret_missing(): void
     {
         config(['services.terminal.secret' => null]);

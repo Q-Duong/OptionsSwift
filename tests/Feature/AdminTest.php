@@ -46,11 +46,13 @@ class AdminTest extends TestCase
     {
         $this->get('/admin/dashboard')->assertRedirect('/admin/login');
         $this->get('/admin/clients/all')->assertRedirect('/admin/login');
+        $this->post('/admin/clients/purge-junk')->assertRedirect('/admin/login');
+        $this->delete('/admin/clients/1')->assertRedirect('/admin/login');
 
         // Khách hàng đăng nhập cũng không vào được admin
         $this->actingAs($this->makeClient(['is_vip' => true]), 'client')->get('/admin/dashboard')->assertRedirect('/admin/login');
 
-        $this->get('/admin/login')->assertOk()->assertSee('Đăng nhập quản trị');
+        $this->get('/admin/login')->assertOk()->assertSee('Admin login');
     }
 
     public function test_dashboard_stats(): void
@@ -71,7 +73,7 @@ class AdminTest extends TestCase
 
         $this->actingAs($this->admin, 'web')->get('/admin/dashboard')
             ->assertOk()
-            ->assertSee('Tổng quan')
+            ->assertSee('Overview')
             ->assertSee('trial@example.test')   // sắp hết dùng thử
             ->assertSee('$75');                  // MRR
     }
@@ -129,6 +131,19 @@ class AdminTest extends TestCase
         $this->assertFalse($client->fresh()->is_vip);
     }
 
+    public function test_granting_vip_clears_past_due_but_not_suspension(): void
+    {
+        $pastDue = $this->makeClient(['status' => 'past_due']);
+        $banned = $this->makeClient(['status' => 'denied']);
+
+        $this->actingAs($this->admin, 'web')->post("/admin/clients/{$pastDue->id}/toggle-vip")->assertSessionHas('success');
+        $this->assertTrue($pastDue->fresh()->is_vip);
+        $this->assertSame('active', $pastDue->fresh()->status);
+
+        $this->actingAs($this->admin, 'web')->post("/admin/clients/{$banned->id}/toggle-vip");
+        $this->assertSame('denied', $banned->fresh()->status, 'VIP must not lift a suspension');
+    }
+
     public function test_resend_verification_email(): void
     {
         Notification::fake();
@@ -136,6 +151,45 @@ class AdminTest extends TestCase
 
         $this->actingAs($this->admin, 'web')->post("/admin/clients/{$client->id}/resend-verification")->assertSessionHas('success');
         Notification::assertSentTo($client, VerifyEmail::class);
+    }
+
+    public function test_delete_only_customers_who_never_paid(): void
+    {
+        $spam = $this->makeClient(['email_verified_at' => null]);
+        $paid = $this->makeClient(['stripe_id' => 'cus_test_1']);
+        Order::create(['order_code' => 'in_x', 'client_id' => $paid->id, 'plan_type' => 'Monthly Pro', 'amount' => 100, 'status' => 'paid']);
+        $subscribed = $this->makeClient();
+        $this->giveSubscription($subscribed, 'canceled');
+        $vip = $this->makeClient(['is_vip' => true]);
+
+        $this->actingAs($this->admin, 'web')->get("/admin/clients/{$spam->id}")->assertSee('Delete account');
+        $this->actingAs($this->admin, 'web')->get("/admin/clients/{$paid->id}")->assertDontSee('Delete account');
+
+        $this->actingAs($this->admin, 'web')->delete("/admin/clients/{$spam->id}")->assertRedirect('/admin/clients/all');
+        $this->assertNull($spam->fresh());
+
+        foreach ([$paid, $subscribed, $vip] as $c) {
+            $this->actingAs($this->admin, 'web')->delete("/admin/clients/{$c->id}")->assertSessionHas('error');
+            $this->assertNotNull($c->fresh(), 'paying / Stripe / VIP customers are never deleted');
+        }
+        $this->assertSame(1, Order::where('order_code', 'in_x')->count());
+    }
+
+    public function test_purge_junk_accounts(): void
+    {
+        $old = $this->makeClient(['email_verified_at' => null, 'created_at' => now()->subDays(10)]);
+        $recent = $this->makeClient(['email_verified_at' => null, 'created_at' => now()->subDays(2)]);
+        $verified = $this->makeClient(['created_at' => now()->subDays(30)]);
+        $oldPaid = $this->makeClient(['email_verified_at' => null, 'stripe_id' => 'cus_test_2', 'created_at' => now()->subDays(30)]);
+
+        $this->actingAs($this->admin, 'web')->get('/admin/clients/all')->assertSee('Delete junk accounts (1)');
+        $this->actingAs($this->admin, 'web')->post('/admin/clients/purge-junk')->assertSessionHas('success', 'Deleted 1 junk account(s).');
+
+        $this->assertNull($old->fresh());
+        $this->assertNotNull($recent->fresh());
+        $this->assertNotNull($verified->fresh());
+        $this->assertNotNull($oldPaid->fresh());
+
     }
 
     public function test_orders_page(): void

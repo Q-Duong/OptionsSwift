@@ -4,14 +4,10 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\Client;
-use App\Models\Order;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Auth\Events\Registered;
-use Illuminate\Support\Str;
-use Carbon\Carbon;
 
 class ClientAuthController extends Controller
 {
@@ -44,7 +40,7 @@ class ClientAuthController extends Controller
             }
 
             // 2. CHƯA CÓ QUYỀN XEM TERMINAL (không VIP, không có gói đang dùng / dùng thử / chờ hết kỳ) -> trang chọn gói
-            if (!$client->is_vip && !$client->subscribed('default')) {
+            if (! $client->is_vip && ! $client->subscribed('default')) {
                 return redirect()->route('client.pricing');
             }
 
@@ -64,6 +60,7 @@ class ClientAuthController extends Controller
         Auth::guard('client')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
         return redirect()->route('login');
     }
 
@@ -91,7 +88,7 @@ class ClientAuthController extends Controller
             'status' => 'active',
         ]);
 
-        if (!empty($validated['plan_type'])) {
+        if (! empty($validated['plan_type'])) {
             session(['pending_plan_type' => $validated['plan_type']]);
         }
 
@@ -112,10 +109,34 @@ class ClientAuthController extends Controller
         try {
             $terminalUrl = \App\Services\TerminalToken::iframeUrl($user);
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('Không tạo được link terminal: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error('Không tạo được link terminal: '.$e->getMessage());
             $terminalUrl = null;
         }
 
-        return view('pages.client.dashboard.index', compact('user', 'terminalUrl'));
+        $terminalOrigin = \App\Services\TerminalToken::origin();
+        $refreshMs = max(60, (int) config('services.terminal.refresh_interval', 300)) * 1000;
+
+        return view('pages.client.dashboard.index', compact('user', 'terminalUrl', 'terminalOrigin', 'refreshMs'));
+    }
+
+    /**
+     * Cấp token terminal mới (JSON) để dashboard gửi vào iframe qua postMessage, giúp server terminal gia hạn phiên.
+     * Route nằm trong client.approved: khách bị khoá / hết gói / đăng xuất sẽ không nhận được token nữa
+     * -> phiên bên terminal tự hết hạn sau tối đa 15 phút.
+     */
+    public function terminalToken()
+    {
+        try {
+            $token = \App\Services\TerminalToken::make(Auth::guard('client')->user());
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Không tạo được token terminal: '.$e->getMessage());
+
+            return response()->json(['message' => 'Terminal unavailable'], 503);
+        }
+
+        return response()->json([
+            'token' => $token,
+            'expires_in' => (int) config('services.terminal.token_ttl', 120),
+        ])->header('Cache-Control', 'no-store, private');
     }
 }

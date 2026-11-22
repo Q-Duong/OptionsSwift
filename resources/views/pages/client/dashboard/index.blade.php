@@ -63,4 +63,52 @@
 
 @push('js')
     <script src="{{ versionResource('assets/client/js/main.js') }}"></script>
+    @if ($terminalUrl)
+        <script>
+            // Gia hạn phiên terminal: định kỳ lấy token mới rồi gửi vào iframe (postMessage, chỉ tới đúng origin terminal).
+            // Mất quyền (bị khoá / hết gói / đăng xuất) -> tải lại trang để middleware chuyển hướng.
+            (function () {
+                const frame = document.getElementById('mainScannerIframe');
+                const terminalOrigin = @json($terminalOrigin);
+                const tokenUrl = @json(route('terminal.token'));
+                const every = @json($refreshMs);
+                let last = Date.now();
+                let busy = false;
+
+                async function refresh() {
+                    if (busy || !frame) return;
+                    busy = true;
+                    try {
+                        const res = await fetch(tokenUrl, {
+                            headers: { 'Accept': 'application/json' },
+                            credentials: 'same-origin', redirect: 'manual', cache: 'no-store'
+                        });
+                        if (res.type === 'opaqueredirect' || [401, 403, 419].includes(res.status)) {
+                            location.reload();
+                            return;
+                        }
+                        if (!res.ok) return; // lỗi tạm thời: thử lại lần sau
+                        const data = await res.json();
+                        frame.contentWindow.postMessage({ type: 'phv:terminal-token', token: data.token }, terminalOrigin);
+                        last = Date.now();
+                    } catch (e) {
+                        // mất mạng: thử lại lần sau
+                    } finally {
+                        busy = false;
+                    }
+                }
+
+                setInterval(refresh, every);
+                document.addEventListener('visibilitychange', function () {
+                    if (!document.hidden && Date.now() - last >= every) refresh();
+                });
+                // Terminal báo phiên đã hết hạn -> gửi token mới ngay
+                window.addEventListener('message', function (e) {
+                    if (e.origin === terminalOrigin && e.source === frame.contentWindow && e.data && e.data.type === 'phv:terminal-expired') {
+                        refresh();
+                    }
+                });
+            })();
+        </script>
+    @endif
 @endpush

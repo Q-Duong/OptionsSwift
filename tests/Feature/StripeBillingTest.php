@@ -93,6 +93,22 @@ class StripeBillingTest extends TestCase
         $this->assertNull(PlanChange::pending($client->fresh()->subscription('default')));
     }
 
+    public function test_granting_vip_cancels_subscription_with_scheduled_downgrade(): void
+    {
+        [$monthly, , $annual] = array_column(Plans::all(), 'id');
+        $client = $this->subscribedClient($annual);
+        $this->actingAs($client, 'client')->post('/subscription/change', ['plan_type' => $monthly]);
+        $this->assertNotNull(PlanChange::pending($client->fresh()->subscription('default')));
+
+        $admin = \App\Models\User::create(['name' => 'Admin', 'email' => 'admin@example.test', 'password' => bcrypt('Admin#2026')]);
+        $this->actingAs($admin, 'web')->post("/admin/clients/{$client->id}/toggle-vip")->assertSessionHas('success');
+
+        $client = $client->fresh();
+        $this->assertTrue($client->is_vip);
+        $this->assertFalse($client->subscribed('default'), 'subscription ended immediately');
+        $this->assertSame('canceled', $client->subscription('default')->asStripeSubscription()->status);
+    }
+
     public function test_cancel_with_scheduled_downgrade_then_resume(): void
     {
         [$monthly, , $annual] = array_column(Plans::all(), 'id');
