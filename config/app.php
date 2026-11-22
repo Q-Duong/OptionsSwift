@@ -162,7 +162,7 @@ return [
          * Package Service Providers...
          */
         Maatwebsite\Excel\ExcelServiceProvider::class,
-        Barryvdh\Debugbar\ServiceProvider::class,
+        // Debugbar (require-dev) tự đăng ký qua package discovery khi có; KHÔNG khai báo ở đây vì production cài --no-dev
         /*
          * Application Service Providers...
          */
@@ -186,7 +186,6 @@ return [
 
     'aliases' => Facade::defaultAliases()->merge([
         'Excel' => Maatwebsite\Excel\Facades\Excel::class,
-        'Debugbar' => Barryvdh\Debugbar\Facades\Debugbar::class,
     ])->toArray(),
 
 ];
