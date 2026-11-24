@@ -145,6 +145,38 @@ class AuthFlowTest extends TestCase
         $this->assertArrayNotHasKey('token', (array) json_decode($res->getContent(), true));
     }
 
+    public function test_dashboard_shows_maintenance_while_terminal_server_is_unreachable(): void
+    {
+        \Illuminate\Support\Facades\Http::swap(new \Illuminate\Http\Client\Factory);
+        \Illuminate\Support\Facades\Http::fake(fn () => throw new \Illuminate\Http\Client\ConnectionException('SSL connect error'));
+        $client = $this->makeClient(['is_vip' => true]);
+
+        $this->actingAs($client, 'client')->get('/dashboard')
+            ->assertOk()
+            ->assertSee('temporarily unavailable')
+            ->assertDontSee('id="mainScannerIframe"', false);
+    }
+
+    public function test_dashboard_waits_until_terminal_allows_embedding_from_website(): void
+    {
+        $client = $this->makeClient(['is_vip' => true]);
+        $fake = function ($response) {
+            \Illuminate\Support\Facades\Cache::flush();
+            \Illuminate\Support\Facades\Http::swap(new \Illuminate\Http\Client\Factory);
+            \Illuminate\Support\Facades\Http::fake(['terminal.test/*' => $response]);
+        };
+
+        // Đang cài dở: sai host (421) hoặc frame-ancestors chưa có domain website -> vẫn bảo trì
+        $fake(\Illuminate\Support\Facades\Http::response('', 421));
+        $this->actingAs($client, 'client')->get('/dashboard')->assertDontSee('id="mainScannerIframe"', false);
+        $fake(\Illuminate\Support\Facades\Http::response('', 401, ['Content-Security-Policy' => "default-src 'self'; frame-ancestors 'self' https://app.example.com"]));
+        $this->actingAs($client, 'client')->get('/dashboard')->assertDontSee('id="mainScannerIframe"', false);
+
+        // Làm xong: 401 khi chưa có token + cho phép website nhúng -> hiện terminal
+        $fake(\Illuminate\Support\Facades\Http::response('', 401, ['Content-Security-Policy' => "frame-ancestors 'self' ".config('app.url')]));
+        $this->actingAs($client, 'client')->get('/dashboard')->assertSee('id="mainScannerIframe"', false);
+    }
+
     public function test_dashboard_shows_maintenance_instead_of_500_when_terminal_secret_missing(): void
     {
         config(['services.terminal.secret' => null]);

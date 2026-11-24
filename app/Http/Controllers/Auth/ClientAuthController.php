@@ -107,7 +107,8 @@ class ClientAuthController extends Controller
 
         // Thiếu / sai cấu hình terminal (vd chưa đặt TERMINAL_SHARED_SECRET) -> báo lỗi thân thiện thay vì trang 500
         try {
-            $terminalUrl = \App\Services\TerminalToken::iframeUrl($user);
+            // Server terminal chưa chạy (chưa có HTTPS...) -> hiện bảo trì, không nhúng iframe trắng
+            $terminalUrl = \App\Services\TerminalToken::isReachable() ? \App\Services\TerminalToken::iframeUrl($user) : null;
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Không tạo được link terminal: '.$e->getMessage());
             $terminalUrl = null;

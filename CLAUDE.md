@@ -39,6 +39,7 @@ Quy tắc làm việc cho Claude trong dự án này. Đọc file này trước 
 - `/dashboard` nhúng iframe tới `TERMINAL_URL` kèm `?token=<JWT>` (`App\Services\TerminalToken::iframeUrl`).
 - Token là JWT HS256 ký bằng `TERMINAL_SHARED_SECRET` (≥ 32 ký tự, dùng chung với server terminal), hạn `TERMINAL_TOKEN_TTL` giây (mặc định 120), có `jti` dùng 1 lần. Payload chỉ gồm `iss, aud="options-terminal", sub=<client id>, iat, exp, jti`; không đưa email hay thông tin cá nhân vào.
 - Server terminal tự kiểm tra token, tạo cookie phiên riêng, và gọi API/SSE trên domain của nó. Laravel **không proxy** dữ liệu terminal.
+- **Tự bật khi terminal sẵn sàng**: `TerminalToken::isReachable()` (cache 60s) gọi HEAD tới `TERMINAL_URL`; chỉ nhúng iframe khi trả 2xx/3xx/401/403 và CSP `frame-ancestors` cho phép `APP_URL`, không thì dashboard hiện bảo trì. Test fake HTTP trong `tests/TestCase.php`.
 - **Gia hạn phiên**: phiên bên terminal sống 15 phút. Dashboard gọi `GET /terminal/token` (route `terminal.token`, trong `client.approved`) mỗi `TERMINAL_REFRESH_INTERVAL` giây (300) rồi `postMessage({type:'phv:terminal-token'})` vào iframe; mất quyền → trang tự reload. Terminal báo hết phiên bằng `phv:terminal-expired`.
 - Đặc tả gửi người quản lý server terminal: `docs/terminal-integration.md`. Đổi format token thì phải cập nhật file này và báo họ.
 - `TERMINAL_URL=https://terminal.phohoaviet.com` (DNS A `terminal` → 45.90.223.91 tạo trên hPanel 2026-11-22; HTTPS/nginx do bên terminal cài). IP cũ `http://45.90.223.91:3000` sẽ bị đóng.

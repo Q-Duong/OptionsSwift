@@ -12,13 +12,19 @@ abstract class TestCase extends BaseTestCase
 
     // Mã giá giả cho test offline (không gọi Stripe)
     protected const PRICE_MONTHLY = 'price_test_monthly';
+
     protected const PRICE_SEMI = 'price_test_semi';
+
     protected const PRICE_ANNUAL = 'price_test_annual';
+
     protected const PRICE_LEGACY_QUARTERLY = 'price_test_legacy_q';
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        // Không gọi mạng thật tới server terminal: mặc định coi như đang chạy (trả 401 khi chưa có token)
+        \Illuminate\Support\Facades\Http::fake(['terminal.test/*' => \Illuminate\Support\Facades\Http::response('', 401)]);
 
         // An toàn: chỉ cho phép test chạy trên SQLite (phpunit.xml), tránh xoá nhầm DB thật
         if (config('database.default') !== 'sqlite') {
@@ -41,7 +47,7 @@ abstract class TestCase extends BaseTestCase
     {
         $client = Client::create(array_merge([
             'name' => 'Test Trader',
-            'email' => 'trader' . uniqid() . '@example.test',
+            'email' => 'trader'.uniqid().'@example.test',
             'password' => Hash::make($password),
             'status' => 'active',
         ], array_intersect_key($attrs, array_flip(['name', 'email', 'status']))));
@@ -56,7 +62,7 @@ abstract class TestCase extends BaseTestCase
     {
         $client->subscriptions()->create(array_merge([
             'type' => 'default',
-            'stripe_id' => 'sub_test_' . uniqid(),
+            'stripe_id' => 'sub_test_'.uniqid(),
             'stripe_status' => $status,
             'stripe_price' => $price ?? self::PRICE_MONTHLY,
             'quantity' => 1,

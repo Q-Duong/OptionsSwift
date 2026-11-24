@@ -50,6 +50,40 @@ class TerminalToken
         return $base.'?'.http_build_query(['token' => self::make($client)]);
     }
 
+    /**
+     * Server terminal đã sẵn sàng cho website nhúng chưa:
+     *  - trả lời qua HTTPS với mã 2xx / 3xx / 401 / 403 (chưa có token thì 401 là đúng spec);
+     *  - nếu có header CSP frame-ancestors thì phải cho phép domain website (APP_URL), không thì trình duyệt chặn iframe.
+     * Lỗi kết nối / SSL / timeout / mã khác (vd 421, 5xx) -> false: dashboard hiện bảo trì thay vì khung iframe lỗi.
+     * Nhờ vậy có thể đặt TERMINAL_SHARED_SECRET trước; khi bên terminal xong, dashboard tự hiện terminal.
+     * Kết quả lưu cache 60 giây để không gọi sang terminal ở mỗi lượt xem trang.
+     */
+    public static function isReachable(): bool
+    {
+        $url = rtrim((string) config('services.terminal.url'), '/').'/';
+
+        return (bool) \Illuminate\Support\Facades\Cache::remember('terminal_reachable:'.md5($url), 60, function () use ($url) {
+            try {
+                $res = \Illuminate\Support\Facades\Http::timeout(3)->connectTimeout(3)->withoutRedirecting()->head($url);
+                $status = $res->status();
+                if (! ($status < 400 || in_array($status, [401, 403], true))) {
+                    return 0;
+                }
+
+                $csp = (string) $res->header('Content-Security-Policy');
+                if (preg_match('/frame-ancestors([^;]*)/i', $csp, $m)) {
+                    $site = rtrim((string) config('app.url'), '/');
+
+                    return str_contains($m[1], $site) || str_contains($m[1], '*') ? 1 : 0;
+                }
+
+                return 1;
+            } catch (\Throwable $e) {
+                return 0;
+            }
+        });
+    }
+
     // Origin của server terminal (scheme://host[:port]) — dùng làm targetOrigin cho postMessage
     public static function origin(): string
     {
