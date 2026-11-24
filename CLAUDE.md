@@ -8,7 +8,7 @@ Quy tắc làm việc cho Claude trong dự án này. Đọc file này trước 
 - Không tự commit / push khi chưa được yêu cầu.
 
 ## Tổng quan
-- **Tên thương hiệu hiển thị: `PhoHoaViet`** (đã đổi từ "Options Swift" ngày 2026-11-21). Mọi text khách thấy dùng tên này; tên repo / DB `options_swift` / `aud: options-terminal` của token vẫn giữ tên cũ (nội bộ). Logo: `public/assets/images/logo/phohoaviet-logo.png` (PHV). Email liên hệ / gửi mail hiện vẫn là `optionsswift85@gmail.com`; tên người gửi lấy theo `APP_NAME`.
+- **Tên thương hiệu hiển thị: `PhoHoaViet`** (đã đổi từ "Options Swift" ngày 2026-11-21). Mọi text khách thấy dùng tên này; tên repo / DB `options_swift` / `aud: options-terminal` của token vẫn giữ tên cũ (nội bộ). Logo: `public/assets/images/logo/phohoaviet-logo.png` (PHV). Email liên hệ hiển thị cho khách: `infophohoaviet@gmail.com` (trang contact, privacy, refund; đổi 2026-11-24). Email gửi mail (MAIL_FROM trong .env) vẫn là `optionsswift85@gmail.com`; tên người gửi lấy theo `APP_NAME`.
 - Domain production: **https://phohoaviet.com** (không www). `public/.htaccess` redirect 301 www/http → https://phohoaviet.com; `AppServiceProvider` ép URL theo `APP_URL` khi `APP_ENV=production`.
 - Laravel 10 (PHP 8.1+). Local chạy XAMPP (MySQL, DB `options_swift`); production trên **Hostinger Cloud Startup Hosting** (LiteSpeed, hPanel, không có root / nginx).
 - Blade thuần, **không dùng jQuery / Bootstrap** ở trang client. Asset trong layout dùng `versionResource('path')` để cache-bust (version lấy từ `VERSION_RESOURCE`, tăng số này mỗi khi sửa CSS/JS).

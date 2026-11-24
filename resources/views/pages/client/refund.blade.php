@@ -69,7 +69,7 @@
         <div class="os-card os-prose" style="margin-top:18px;">
             <section>
                 <h2>Liên hệ</h2>
-                <p>Mọi thắc mắc về thanh toán hoặc yêu cầu hoàn tiền, vui lòng gửi email tới <a class="os-link" href="mailto:optionsswift85@gmail.com">optionsswift85@gmail.com</a> kèm email tài khoản của bạn.</p>
+                <p>Mọi thắc mắc về thanh toán hoặc yêu cầu hoàn tiền, vui lòng gửi email tới <a class="os-link" href="mailto:infophohoaviet@gmail.com">infophohoaviet@gmail.com</a> kèm email tài khoản của bạn.</p>
             </section>
         </div>
     </div>
@@ -129,7 +129,7 @@
         <div class="os-card os-prose" style="margin-top:18px;">
             <section>
                 <h2>Contact</h2>
-                <p>For billing questions or refund requests, email <a class="os-link" href="mailto:optionsswift85@gmail.com">optionsswift85@gmail.com</a> with the email address of your account.</p>
+                <p>For billing questions or refund requests, email <a class="os-link" href="mailto:infophohoaviet@gmail.com">infophohoaviet@gmail.com</a> with the email address of your account.</p>
             </section>
         </div>
     </div>

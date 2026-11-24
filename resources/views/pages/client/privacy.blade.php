@@ -74,7 +74,7 @@
         <div class="os-card os-prose" style="margin-top:18px;">
             <section>
                 <h2>Quyền của bạn</h2>
-                <p>Bạn có thể xem và cập nhật họ tên, mật khẩu bất cứ lúc nào tại <strong>Tài khoản &amp; thanh toán</strong>, và quản lý thẻ, hoá đơn qua cổng thanh toán của Stripe. Bạn cũng có thể yêu cầu xem, sửa, xuất hoặc xoá dữ liệu cá nhân bằng cách liên hệ <a class="os-link" href="mailto:optionsswift85@gmail.com">optionsswift85@gmail.com</a>.</p>
+                <p>Bạn có thể xem và cập nhật họ tên, mật khẩu bất cứ lúc nào tại <strong>Tài khoản &amp; thanh toán</strong>, và quản lý thẻ, hoá đơn qua cổng thanh toán của Stripe. Bạn cũng có thể yêu cầu xem, sửa, xuất hoặc xoá dữ liệu cá nhân bằng cách liên hệ <a class="os-link" href="mailto:infophohoaviet@gmail.com">infophohoaviet@gmail.com</a>.</p>
             </section>
         </div>
         <div class="os-card os-prose" style="margin-top:18px;">
@@ -151,7 +151,7 @@
         <div class="os-card os-prose" style="margin-top:18px;">
             <section>
                 <h2>Your rights</h2>
-                <p>You can view and update your name and password at any time from <strong>Account &amp; billing</strong>, and manage your card and invoices through the Stripe billing portal. You may also ask us to access, correct, export or delete your personal data by contacting us at <a class="os-link" href="mailto:optionsswift85@gmail.com">optionsswift85@gmail.com</a>.</p>
+                <p>You can view and update your name and password at any time from <strong>Account &amp; billing</strong>, and manage your card and invoices through the Stripe billing portal. You may also ask us to access, correct, export or delete your personal data by contacting us at <a class="os-link" href="mailto:infophohoaviet@gmail.com">infophohoaviet@gmail.com</a>.</p>
             </section>
         </div>
 

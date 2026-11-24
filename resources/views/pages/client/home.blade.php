@@ -11,7 +11,7 @@
         ['q' => __('Is this financial advice?'), 'a' => __('No. PhoHoaViet provides market data and analysis for informational and educational purposes only. You are solely responsible for your trading decisions.')],
     ];
     $tickers = [
-        ['SPY', 'S&P 500 ETF'], ['QQQ', 'Nasdaq 100 ETF'], ['SPX', 'S&P 500 Index'], ['AAPL', 'Mag 7'], ['MSFT', 'Mag 7'],
+        ['SPY', 'S&P 500 ETF'], ['AAPL', 'Mag 7'], ['MSFT', 'Mag 7'],
         ['NVDA', 'Mag 7'], ['AMZN', 'Mag 7'], ['META', 'Mag 7'], ['GOOGL', 'Mag 7'], ['TSLA', 'Mag 7'],
     ];
 @endphp
@@ -71,7 +71,7 @@
                 <span class="os-badge os-badge-bull"><span class="os-live-dot"></span> {{ __('Real-time institutional options flow') }}</span>
                 <h1>{!! __('See where the <span class="grad">smart money</span> moves — before price does.') !!}</h1>
                 <p class="os-hero-lead">
-                    {{ __('Track large options orders, gamma levels and option chain pressure on SPY, QQQ, SPX and the Mag 7 in one professional terminal. No lagging indicators — just live money flow.') }}
+                    {{ __('Track large options orders, gamma levels and option chain pressure on SPY and the Mag 7 in one professional terminal. No lagging indicators — just live money flow.') }}
                 </p>
                 <div class="os-hero-cta">
                     @guest('client')
@@ -87,7 +87,7 @@
                 @endguest
 
                 <div class="os-hero-meta">
-                    <div><b>SPY · QQQ · SPX</b><span>{{ __('+ Magnificent 7 coverage') }}</span></div>
+                    <div><b>SPY</b><span>{{ __('+ Magnificent 7 coverage') }}</span></div>
                     <div><b class="text-bull">{{ __('Real-time') }}</b><span>{{ __('Streaming options flow') }}</span></div>
                     <div><b>GEX</b><span>{{ __('Gamma walls & hedge shares') }}</span></div>
                 </div>
