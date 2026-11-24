@@ -1,5 +1,7 @@
 # Tích hợp Terminal (terminal.phohoaviet.com → 45.90.223.91:3000) với website PhoHoaViet
 
+> **Cập nhật 2026-11-24 (3):** mục **4d** — pop-up Chart đứng do header COOP cắt `window.opener`.
+>
 > **Cập nhật 2026-11-24 (2):** bật **HTTP/2** trên nginx (mục 2) — pop-up Chart bị đứng do giới hạn 6 kết nối của HTTP/1.1.
 >
 > **Cập nhật 2026-11-24:** thêm mục **4c** — chỉ cho xem bên trong website (chặn copy link mở tab mới).
@@ -225,6 +227,28 @@ app.use(onlyInsideWebsite);
 Lưu ý:
 - Bấm **F5 trong cửa sổ pop-up** có thể bị chặn (một số trình duyệt gửi `Sec-Fetch-Site: none` khi tải lại) → khách mở lại pop-up từ terminal. Chấp nhận được.
 - Không chặn tuyệt đối người rành kỹ thuật tự lấy cookie trong DevTools rồi gọi bằng công cụ khác; mục này chặn việc copy / chia sẻ link thông thường. Phiên 15 phút (mục 4b) giới hạn thêm thời gian lạm dụng.
+
+## 4d. Cửa sổ Chart (pop-up) bị đứng khi mở từ website
+
+Khảo sát 2026-11-24 (app.js + header thật của server):
+
+1. **Header `Cross-Origin-Opener-Policy: same-origin-allow-popups` cắt liên kết giữa pop-up và terminal.**
+   Pop-up `?chartWindow=1` được mở từ iframe nằm trong trang `https://phohoaviet.com` (khác origin). Khi trang pop-up trả COOP `same-origin-allow-popups`,
+   trình duyệt tách pop-up sang nhóm cửa sổ riêng → trong pop-up `window.opener === null`, còn phía terminal `chartExternalWindow.closed === true`.
+   Hậu quả: `isChartWindowOpen()` trả false → `restoreEmbeddedChart()` dựng lại chart trong iframe; pop-up không nhận được
+   `OPTIONS_SWIFT_CHART_SNAPSHOT` / `TICK` / `FLOW_SYNC`, phải tự tải dữ liệu như một terminal thứ hai → đứng / lag, nặng gấp đôi.
+   (Lúc chạy thẳng `http://IP:3000` không bị vì pop-up và trang mở nó cùng origin.)
+
+   **Sửa:** với trang HTML (ít nhất là `?chartWindow=1`), bỏ header COOP hoặc đặt
+   ```
+   Cross-Origin-Opener-Policy: unsafe-none
+   ```
+   Kiểm tra: mở Chart từ dashboard → F12 trong cửa sổ Chart → Console gõ `window.opener` phải **khác `null`**.
+
+2. **Gói tin gửi sang pop-up quá lớn, gửi quá dày.** `sendChartWindowFlowSync` gửi lại **toàn bộ** `largeOrders` + `candleContractTotals` + `flowForce`
+   mỗi 300 ms khi có thay đổi (giờ mở cửa gần như luôn thay đổi), `chartWindowFlowDigest` duyệt tới 400 lệnh mỗi lần. `postMessage` phải sao chép
+   toàn bộ dữ liệu trên luồng chính của **cả hai** cửa sổ → giật khi thị trường sôi động.
+   **Nên:** chỉ gửi phần thay đổi (lệnh mới / lệnh cập nhật theo `chartFlowId`), giới hạn số lệnh gửi (vd 200 gần nhất), tăng nhịp lên 500–1000 ms.
 
 ## 5. Header cần sửa
 
