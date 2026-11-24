@@ -1,5 +1,7 @@
 # Tích hợp Terminal (terminal.phohoaviet.com → 45.90.223.91:3000) với website PhoHoaViet
 
+> **Cập nhật 2026-11-24:** thêm mục **4c** — chỉ cho xem bên trong website (chặn copy link mở tab mới).
+>
 > **Cập nhật 2026-11-22:** phiên terminal rút còn **15 phút** và được gia hạn bằng token mới website gửi vào iframe (mục 4 + 4b). Mục đích: khách bị khoá / hết gói / bị bỏ VIP mất quyền xem trong tối đa 15 phút thay vì 1 giờ.
 
 Tài liệu gửi người quản lý server terminal. Phía website (Laravel) đã làm xong; phần dưới là việc cần làm ở server terminal.
@@ -165,6 +167,53 @@ Cửa sổ pop-up (`?chartWindow=1`) dùng chung cookie nên cũng được gia 
 
 Nếu website chạy ở địa chỉ khác (vd bản test) thì cần thêm origin đó vào `WEBSITE_ORIGINS` và `frame-ancestors`.
 
+## 4c. Chỉ cho xem bên trong website (chặn mở link ở tab mới)
+
+Mục tiêu: dù trình duyệt đã có cookie `ot_session`, copy link `https://terminal.phohoaviet.com/...` dán sang tab mới **không** xem được; chỉ xem được trong iframe ở phohoaviet.com (và cửa sổ pop-up mở từ chính terminal).
+
+Dựa vào header trình duyệt tự gửi (JS không giả được): `Sec-Fetch-Dest`, `Sec-Fetch-Site`, `Sec-Fetch-Mode`.
+Chỉ áp dụng cho request **mở trang** (`Sec-Fetch-Mode: navigate`); file tĩnh / API không đổi.
+
+| Cách mở | Header | Xử lý |
+|---|---|---|
+| Iframe trong phohoaviet.com (kể cả lần đầu có `?token=` và redirect 302) | `Sec-Fetch-Dest: iframe` | cho qua |
+| Pop-up / link mở từ bên trong terminal (`?chartWindow=1`...) | `Sec-Fetch-Dest: document` + `Sec-Fetch-Site: same-origin` | cho qua |
+| Dán link vào thanh địa chỉ, bookmark, mở tab mới | `document` + `Sec-Fetch-Site: none` | **403** |
+| Bấm link từ web khác | `document` + `cross-site` / `same-site` | **403** |
+| Trình duyệt cũ không gửi `Sec-Fetch-*` (Safari < 16.4) | không có header | cho qua (tránh chặn nhầm khách thật) |
+
+Thêm cho API (`/api/v1/*`, `/api/v1/stream`, `/auth/refresh`): nếu có `Sec-Fetch-Site` mà khác `same-origin` → **403**.
+
+Ví dụ Express (đặt **trước** phần kiểm tra token / cookie):
+
+```js
+function onlyInsideWebsite(req, res, next) {
+  const dest = req.get("sec-fetch-dest");
+  const site = req.get("sec-fetch-site");
+  const mode = req.get("sec-fetch-mode");
+
+  // API: chỉ trang terminal (cùng origin) được gọi
+  if (req.path.startsWith("/api/") || req.path === "/auth/refresh") {
+    if (site && site !== "same-origin") return res.status(403).json({ error: "forbidden" });
+    return next();
+  }
+
+  if (mode !== "navigate" || !dest) return next();            // file tĩnh, hoặc trình duyệt cũ
+  if (dest === "iframe") return next();                        // nhúng trong phohoaviet.com (frame-ancestors đã giới hạn)
+  if (dest === "document" && site === "same-origin") return next(); // pop-up mở từ trong terminal
+
+  return res.status(403).type("html").send(
+    '<p style="font-family:sans-serif">Please open the terminal from ' +
+    '<a href="https://phohoaviet.com/dashboard" target="_top">phohoaviet.com</a>.</p>'
+  );
+}
+app.use(onlyInsideWebsite);
+```
+
+Lưu ý:
+- Bấm **F5 trong cửa sổ pop-up** có thể bị chặn (một số trình duyệt gửi `Sec-Fetch-Site: none` khi tải lại) → khách mở lại pop-up từ terminal. Chấp nhận được.
+- Không chặn tuyệt đối người rành kỹ thuật tự lấy cookie trong DevTools rồi gọi bằng công cụ khác; mục này chặn việc copy / chia sẻ link thông thường. Phiên 15 phút (mục 4b) giới hạn thêm thời gian lạm dụng.
+
 ## 5. Header cần sửa
 
 Hiện server đang trả:
@@ -190,3 +239,7 @@ Không cần CORS vì terminal tự gọi API trên chính domain của nó.
 - Để dashboard mở > 20 phút: terminal vẫn chạy liên tục (phiên được gia hạn, DevTools thấy `POST /auth/refresh` → 204 mỗi ~5 phút).
 - Admin khoá tài khoản / bỏ VIP khi khách đang xem: trong ≤ 15 phút terminal bị 401 và trang website tự chuyển sang đăng nhập / chọn gói.
 - Gọi `POST /auth/refresh` với token đã dùng hoặc token của khách khác → 401 / 403.
+- Đang xem trong dashboard → copy link terminal dán sang tab mới (cùng trình duyệt) → **403** "Please open the terminal from phohoaviet.com".
+- Nút mở Chart / pop-up từ trong terminal vẫn mở được.
+- Mở `https://terminal.phohoaviet.com/` (chưa có token) → **401** (không phải 421).
+- Header trả về có `frame-ancestors 'self' https://phohoaviet.com` (không còn `app.example.com`).
