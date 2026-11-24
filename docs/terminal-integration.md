@@ -1,5 +1,7 @@
 # Tích hợp Terminal (terminal.phohoaviet.com → 45.90.223.91:3000) với website PhoHoaViet
 
+> **Cập nhật 2026-11-24 (2):** bật **HTTP/2** trên nginx (mục 2) — pop-up Chart bị đứng do giới hạn 6 kết nối của HTTP/1.1.
+>
 > **Cập nhật 2026-11-24:** thêm mục **4c** — chỉ cho xem bên trong website (chặn copy link mở tab mới).
 >
 > **Cập nhật 2026-11-22:** phiên terminal rút còn **15 phút** và được gia hạn bằng token mới website gửi vào iframe (mục 4 + 4b). Mục đích: khách bị khoá / hết gói / bị bỏ VIP mất quyền xem trong tối đa 15 phút thay vì 1 giờ.
@@ -80,6 +82,16 @@ sudo ln -s /etc/nginx/sites-available/terminal.phohoaviet.com /etc/nginx/sites-e
 sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx -d terminal.phohoaviet.com --redirect   # cấp SSL + tự chuyển http → https, tự gia hạn
 ```
+
+**Bắt buộc bật HTTP/2** sau khi certbot chạy xong (nginx ≥ 1.25). Mở lại file site, trong khối `server { listen 443 ssl; ... }` do certbot thêm, thêm 1 dòng:
+
+```nginx
+    http2 on;
+```
+
+rồi `sudo nginx -t && sudo systemctl reload nginx`. Kiểm tra: `curl -sI --http2 https://terminal.phohoaviet.com/ | head -1` phải ra `HTTP/2 401`.
+
+Lý do: với HTTP/1.1 trình duyệt chỉ mở **tối đa 6 kết nối** tới cùng 1 domain. Mỗi luồng SSE giữ 1 kết nối suốt thời gian xem. Iframe chính + cửa sổ Chart / Premium cùng domain → dễ chiếm hết 6 kết nối, các request còn lại phải xếp hàng → cửa sổ pop-up **đứng / lag**. HTTP/2 gộp tất cả vào 1 kết nối (≈100 luồng) nên hết lỗi này.
 
 Sau khi `https://terminal.phohoaviet.com` chạy được:
 - Cho app chỉ nghe `127.0.0.1:3000` (hoặc chặn cổng 3000 ở firewall) để không ai vào thẳng `http://45.90.223.91:3000`.
@@ -241,5 +253,6 @@ Không cần CORS vì terminal tự gọi API trên chính domain của nó.
 - Gọi `POST /auth/refresh` với token đã dùng hoặc token của khách khác → 401 / 403.
 - Đang xem trong dashboard → copy link terminal dán sang tab mới (cùng trình duyệt) → **403** "Please open the terminal from phohoaviet.com".
 - Nút mở Chart / pop-up từ trong terminal vẫn mở được.
+- `curl -sI --http2 https://terminal.phohoaviet.com/ | head -1` ra `HTTP/2 ...`; mở dashboard + 2 cửa sổ Chart / Premium cùng lúc vẫn mượt.
 - Mở `https://terminal.phohoaviet.com/` (chưa có token) → **401** (không phải 421).
 - Header trả về có `frame-ancestors 'self' https://phohoaviet.com` (không còn `app.example.com`).
