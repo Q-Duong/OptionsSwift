@@ -16,6 +16,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Hostinger: web root thật là ../public_html (bản copy của public/), không phải OptionsSwift/public.
+        // Trỏ public_path() về đó để email nhúng logo, upload... dùng đúng file đang chạy trên web.
+        $webRoot = dirname(base_path()) . '/public_html';
+        if (is_file($webRoot . '/index.php')) {
+            $this->app->usePublicPath($webRoot);
+        }
+
         view()->composer('*',function($view) {
         });
     }
