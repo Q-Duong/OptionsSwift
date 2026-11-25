@@ -1,6 +1,6 @@
 # Tích hợp Terminal (terminal.phohoaviet.com → 45.90.223.91:3000) với website PhoHoaViet
 
-> **Cập nhật 2026-11-25:** cấu hình nginx dựng sẵn (sửa COOP + micro-cache API + chịu tải 100+ khách, không sửa code app): thư mục `docs/terminal-nginx/` (đọc `README.md`).
+> **Cập nhật 2026-11-25:** cấu hình nginx dựng sẵn (sửa COOP + micro-cache API + chịu tải 100+ khách, không sửa code app): file `docs/terminal-nginx-setup.md`.
 >
 > **Cập nhật 2026-11-24 (3):** mục **4d** — pop-up Chart đứng do header COOP cắt `window.opener`.
 >
