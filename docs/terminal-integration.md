@@ -244,6 +244,9 @@ Khảo sát 2026-11-24 (app.js + header thật của server):
    Cross-Origin-Opener-Policy: unsafe-none
    ```
    Kiểm tra: mở Chart từ dashboard → F12 trong cửa sổ Chart → Console gõ `window.opener` phải **khác `null`**.
+   **Đã xác nhận 2026-11-25** trên Chrome thật: mở Chart từ dashboard → trong pop-up `window.opener === null`, đồng thời iframe dựng lại chart nhúng
+   → 2 chart chạy song song. Đo 10 giây trước giờ mở cửa: tab dashboard (iframe terminal) có tác vụ chặn luồng chính dài **410 ms**; khi thị trường
+   sôi động sẽ nặng hơn nhiều → cả trang đứng.
 
 2. **Gói tin gửi sang pop-up quá lớn, gửi quá dày.** `sendChartWindowFlowSync` gửi lại **toàn bộ** `largeOrders` + `candleContractTotals` + `flowForce`
    mỗi 300 ms khi có thay đổi (giờ mở cửa gần như luôn thay đổi), `chartWindowFlowDigest` duyệt tới 400 lệnh mỗi lần. `postMessage` phải sao chép
