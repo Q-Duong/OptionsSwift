@@ -247,15 +247,17 @@ ul { margin: 0; padding: 0; list-style: none; }
 .dropdown-item.danger svg { color: var(--bear); }
 
 /* =====================================================================
-   TICKER TAPE
+   TICKER TAPE (tính năng + ưu đãi, không có số liệu thị trường)
    ===================================================================== */
 .os-ticker { border-bottom: 1px solid var(--border); background: var(--bg-2); overflow: hidden; white-space: nowrap; }
 .os-ticker-track { display: inline-flex; gap: 0; animation: os-marquee 40s linear infinite; }
 .os-ticker:hover .os-ticker-track { animation-play-state: paused; }
 .os-ticker-item { display: inline-flex; align-items: center; gap: 10px; padding: 10px 26px; font-family: var(--mono); font-size: 12px; color: var(--text-2); border-right: 1px solid var(--border); }
-.os-ticker-item b { color: var(--text); font-weight: 700; letter-spacing: .04em; }
-.os-ticker-item .tag { color: var(--muted); }
+.os-ticker-item b { color: var(--text); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.os-ticker-item .dot { color: var(--bull); }
+.os-ticker-item.is-offer b, .os-ticker-item.is-offer .dot { color: var(--gold); }
 @keyframes os-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .os-ticker-track { animation: none; } }
 
 /* =====================================================================
    HOME

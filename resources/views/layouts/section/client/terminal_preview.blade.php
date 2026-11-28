@@ -55,9 +55,9 @@
         </svg>
 
         <div class="os-flow">
-            <div class="os-flow-row"><b>SPY</b><div class="os-flow-bar"><i style="width:78%; background:var(--bull)"></i></div><span class="text-bull">CALLS</span></div>
-            <div class="os-flow-row"><b>AMZN</b><div class="os-flow-bar"><i style="width:56%; background:var(--bull)"></i></div><span class="text-bull">CALLS</span></div>
-            <div class="os-flow-row"><b>TSLA</b><div class="os-flow-bar"><i style="width:64%; background:var(--bear)"></i></div><span class="text-bear">PUTS</span></div>
+            <div class="os-flow-row"><b>0DTE</b><div class="os-flow-bar"><i style="width:78%; background:var(--bull)"></i></div><span class="text-bull">CALLS</span></div>
+            <div class="os-flow-row"><b>WEEKLY</b><div class="os-flow-bar"><i style="width:56%; background:var(--bull)"></i></div><span class="text-bull">CALLS</span></div>
+            <div class="os-flow-row"><b>MONTHLY</b><div class="os-flow-bar"><i style="width:64%; background:var(--bear)"></i></div><span class="text-bear">PUTS</span></div>
         </div>
     </div>
 </div>

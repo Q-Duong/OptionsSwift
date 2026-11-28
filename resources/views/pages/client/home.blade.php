@@ -10,9 +10,18 @@
         ['q' => __('How do I cancel?'), 'a' => __('You can cancel from Manage Plan at any time. Your access stays active until the end of the period you already paid for, and you can resume before it ends.')],
         ['q' => __('Is this financial advice?'), 'a' => __('No. PhoHoaViet provides market data and analysis for informational and educational purposes only. You are solely responsible for your trading decisions.')],
     ];
-    $tickers = [
-        ['SPY', 'S&P 500 ETF'], ['AAPL', 'Mag 7'], ['MSFT', 'Mag 7'],
-        ['NVDA', 'Mag 7'], ['AMZN', 'Mag 7'], ['META', 'Mag 7'], ['GOOGL', 'Mag 7'], ['TSLA', 'Mag 7'],
+    // Băng chạy: tính năng + ưu đãi (không có giá / % thị trường). true = ưu đãi (màu vàng)
+    $tickerItems = [
+        [__('SPY options flow'), false],
+        [__('0DTE flow'), false],
+        [__('Gamma walls'), false],
+        [__(':days-day free trial', ['days' => $trialDays]), true],
+        [__('Block alerts'), false],
+        [__('Call / put imbalance'), false],
+        [__('Cancel anytime'), true],
+        [__('Option chain pressure'), false],
+        [__('Real-time stream'), false],
+        [__('From :price/month', ['price' => $monthlyPrice]), true],
     ];
 @endphp
 
@@ -53,12 +62,12 @@
 @section('content')
     @include('layouts.section.client.header')
 
-    {{-- Băng chạy: các mã được theo dõi (không hiển thị giá) --}}
-    <div class="os-ticker" aria-label="{{ __('Covered symbols') }}">
+    {{-- Băng chạy: lặp 2 lần để chạy liền mạch (bản thứ 2 ẩn với trình đọc màn hình) --}}
+    <div class="os-ticker" aria-label="{{ __('Platform highlights') }}">
         <div class="os-ticker-track">
-            @for ($loop2 = 0; $loop2 < 2; $loop2++)
-                @foreach ($tickers as [$sym, $tag])
-                    <span class="os-ticker-item"><b>{{ $sym }}</b><span class="tag">{{ $tag }}</span><span class="text-bull">● FLOW</span></span>
+            @for ($pass = 0; $pass < 2; $pass++)
+                @foreach ($tickerItems as [$text, $isOffer])
+                    <span class="os-ticker-item {{ $isOffer ? 'is-offer' : '' }}" @if ($pass) aria-hidden="true" @endif><span class="dot">●</span><b>{{ $text }}</b></span>
                 @endforeach
             @endfor
         </div>
@@ -71,7 +80,7 @@
                 <span class="os-badge os-badge-bull"><span class="os-live-dot"></span> {{ __('Real-time institutional options flow') }}</span>
                 <h1>{!! __('See where the <span class="grad">smart money</span> moves — before price does.') !!}</h1>
                 <p class="os-hero-lead">
-                    {{ __('Track large options orders, gamma levels and option chain pressure on SPY and the Mag 7 in one professional terminal. No lagging indicators — just live money flow.') }}
+                    {{ __('Track large options orders, gamma levels and option chain pressure on SPY in one professional terminal. No lagging indicators — just live money flow.') }}
                 </p>
                 <div class="os-hero-cta">
                     @guest('client')
@@ -87,7 +96,7 @@
                 @endguest
 
                 <div class="os-hero-meta">
-                    <div><b>SPY</b><span>{{ __('+ Magnificent 7 coverage') }}</span></div>
+                    <div><b>SPY</b><span>{{ __('S&P 500 ETF options') }}</span></div>
                     <div><b class="text-bull">{{ __('Real-time') }}</b><span>{{ __('Streaming options flow') }}</span></div>
                     <div><b>GEX</b><span>{{ __('Gamma walls & hedge shares') }}</span></div>
                 </div>
