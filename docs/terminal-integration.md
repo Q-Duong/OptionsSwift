@@ -255,6 +255,30 @@ Khảo sát 2026-11-24 (app.js + header thật của server):
    toàn bộ dữ liệu trên luồng chính của **cả hai** cửa sổ → giật khi thị trường sôi động.
    **Nên:** chỉ gửi phần thay đổi (lệnh mới / lệnh cập nhật theo `chartFlowId`), giới hạn số lệnh gửi (vd 200 gần nhất), tăng nhịp lên 500–1000 ms.
 
+3. **Đóng cửa sổ Chart → chart về lại iframe thì treo cứng cả trang (mới, đo 2026-11-27 trong phiên Mỹ).**
+   Mục 1 (COOP) đã sửa xong: pop-up giữ được `window.opener`, chart nhúng tạm dừng ("The embedded renderer is paused"), mở pop-up rất mượt.
+   Lỗi còn lại xảy ra **lúc đóng pop-up** (chart trả về iframe). Đo trên Chrome (macOS), 9:42–9:48 ET, dữ liệu live SPY:
+
+   | Trạng thái | CPU tiến trình renderer | Trang |
+   |---|---|---|
+   | Tải mới, chỉ tab Imbalance | 20–35 % | mượt, 59 fps |
+   | Mở Chart ra pop-up | 55–65 % (cả 2 cửa sổ) | mượt, 59 fps |
+   | **Đóng pop-up → chart về iframe** | **100–130 % liên tục** | **treo**: luồng chính không phản hồi > 45 giây, không tự hồi |
+   | Tải lại trang (F5) | ~25 % | bình thường lại |
+
+   Như vậy pop-up chạy chart live thì nhẹ, còn chart nhúng **sau khi được khôi phục** (`restoreEmbeddedChart()` / bỏ trạng thái paused) thì chiếm trọn 1 nhân CPU.
+   Nghi vấn (cần kiểm bằng DevTools → Performance, ghi 10 giây ngay sau khi đóng pop-up, trong giờ thị trường):
+   - Lúc tạm dừng vẫn **dồn** tick / flow / candle vào hàng đợi, khi khôi phục thì xử lý / vẽ lại toàn bộ (hoặc vẽ lại theo từng tick tồn đọng).
+   - Khôi phục **tạo chart mới mà không huỷ chart cũ** (2 instance, nhân đôi listener SSE / `setInterval` / `requestAnimationFrame`) — mỗi lần mở / đóng pop-up lại tăng thêm.
+   - Vòng `requestAnimationFrame` hoặc `ResizeObserver` tự kích lại liên tục (resize canvas → vẽ → resize...).
+
+   **Nên:** khi khôi phục, bỏ hàng đợi cũ và dựng chart 1 lần từ snapshot mới nhất (giống lần tải trang đầu, vốn mượt); huỷ hẳn instance / listener / timer cũ trước khi tạo mới;
+   gộp vẽ lại tối đa 1 lần mỗi khung hình. Lưu ý `phohoaviet.com` và `terminal.phohoaviet.com` cùng site nên Chrome chạy dashboard, iframe và pop-up
+   **chung 1 tiến trình / 1 luồng chính** — một phần treo là cả website treo.
+
+   Kiểm tra: trong giờ thị trường mở Chart → đợi 1 phút → đóng pop-up → dashboard vẫn cuộn / bấm được ngay, Chrome Task Manager (Shift+Esc) CPU của tab < 50 %;
+   lặp mở / đóng 5 lần, CPU không tăng dần.
+
 ## 5. Header cần sửa
 
 Hiện server đang trả:
@@ -282,6 +306,7 @@ Không cần CORS vì terminal tự gọi API trên chính domain của nó.
 - Gọi `POST /auth/refresh` với token đã dùng hoặc token của khách khác → 401 / 403.
 - Đang xem trong dashboard → copy link terminal dán sang tab mới (cùng trình duyệt) → **403** "Please open the terminal from phohoaviet.com".
 - Nút mở Chart / pop-up từ trong terminal vẫn mở được.
+- Trong giờ thị trường: mở Chart → đóng pop-up → dashboard không treo, CPU tab < 50 % (mục 4d.3).
 - `curl -sI --http2 https://terminal.phohoaviet.com/ | head -1` ra `HTTP/2 ...`; mở dashboard + 2 cửa sổ Chart / Premium cùng lúc vẫn mượt.
 - Mở `https://terminal.phohoaviet.com/` (chưa có token) → **401** (không phải 421).
 - Header trả về có `frame-ancestors 'self' https://phohoaviet.com` (không còn `app.example.com`).
