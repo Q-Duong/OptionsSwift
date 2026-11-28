@@ -6,6 +6,7 @@
 #
 # Giữ nguyên trên server: .env, vendor, node_modules, storage, bootstrap/cache,
 # public_html/index.php (đã sửa đường dẫn sang ../OptionsSwift) và symlink public_html/storage.
+# Không đẩy public/hot (file của Vite dev server, lên server sẽ làm @vite trỏ về localhost).
 # Hostinger TẮT proc_open -> KHÔNG chạy được composer trên server. vendor trên server khớp composer.lock (07/2026).
 # Nếu đổi composer.json/lock: chạy `composer install --no-dev -o` ở local vào thư mục tạm rồi rsync vendor/ lên.
 # Sau khi đẩy, trên server (cd ~/domains/phohoaviet.com/OptionsSwift):
@@ -43,7 +44,7 @@ rsync "${FLAGS[@]}" -e "$SSH" \
 
 echo "=== 2/2 public/ -> $REMOTE/public_html ==="
 rsync "${FLAGS[@]}" -e "$SSH" \
-    --exclude='/index.php' --exclude='/storage' --exclude='.DS_Store' \
+    --exclude='/index.php' --exclude='/storage' --exclude='/hot' --exclude='.DS_Store' \
     public/ "$HOST:$REMOTE/public_html/"
 
 echo "Xong. Tiếp theo: SSH vào server chạy package:discover / migrate / cache (xem đầu file)."
