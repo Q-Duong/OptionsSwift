@@ -11,6 +11,8 @@
         ['q' => __('Is this financial advice?'), 'a' => __('No. PhoHoaViet provides market data and analysis for informational and educational purposes only. You are solely responsible for your trading decisions.')],
     ];
     // Băng chạy: tính năng + ưu đãi (không có giá / % thị trường). true = ưu đãi (màu vàng)
+    // Tạm ẩn theo yêu cầu (2026-11-29). Bật lại: đổi thành true.
+    $showTicker = false;
     $tickerItems = [
         [__('SPY options flow'), false],
         [__('0DTE flow'), false],
@@ -63,15 +65,17 @@
     @include('layouts.section.client.header')
 
     {{-- Băng chạy: lặp 2 lần để chạy liền mạch (bản thứ 2 ẩn với trình đọc màn hình) --}}
-    <div class="os-ticker" aria-label="{{ __('Platform highlights') }}">
-        <div class="os-ticker-track">
-            @for ($pass = 0; $pass < 2; $pass++)
-                @foreach ($tickerItems as [$text, $isOffer])
-                    <span class="os-ticker-item {{ $isOffer ? 'is-offer' : '' }}" @if ($pass) aria-hidden="true" @endif><span class="dot">●</span><b>{{ $text }}</b></span>
-                @endforeach
-            @endfor
+    @if ($showTicker)
+        <div class="os-ticker" aria-label="{{ __('Platform highlights') }}">
+            <div class="os-ticker-track">
+                @for ($pass = 0; $pass < 2; $pass++)
+                    @foreach ($tickerItems as [$text, $isOffer])
+                        <span class="os-ticker-item {{ $isOffer ? 'is-offer' : '' }}" @if ($pass) aria-hidden="true" @endif><span class="dot">●</span><b>{{ $text }}</b></span>
+                    @endforeach
+                @endfor
+            </div>
         </div>
-    </div>
+    @endif
 
     {{-- HERO --}}
     <section class="os-hero">
