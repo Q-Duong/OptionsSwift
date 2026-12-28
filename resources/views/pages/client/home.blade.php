@@ -14,7 +14,7 @@
     // Tạm ẩn theo yêu cầu (2026-11-29). Bật lại: đổi thành true.
     $showTicker = false;
     $tickerItems = [
-        [__('SPY options flow'), false],
+        [__('SPY & QQQ options flow'), false],
         [__('0DTE flow'), false],
         [__('Gamma walls'), false],
         [__(':days-day free trial', ['days' => $trialDays]), true],
@@ -84,7 +84,7 @@
                 <span class="os-badge os-badge-bull"><span class="os-live-dot"></span> {{ __('Real-time institutional options flow') }}</span>
                 <h1>{!! __('See where the <span class="grad">smart money</span> moves — before price does.') !!}</h1>
                 <p class="os-hero-lead">
-                    {{ __('Track large options orders, gamma levels and option chain pressure on SPY in one professional terminal. No lagging indicators — just live money flow.') }}
+                    {{ __('Track large options orders, gamma levels and option chain pressure on SPY and QQQ in one professional terminal. No lagging indicators — just live money flow.') }}
                 </p>
                 <div class="os-hero-cta">
                     @guest('client')
@@ -100,7 +100,7 @@
                 @endguest
 
                 <div class="os-hero-meta">
-                    <div><b>SPY</b><span>{{ __('S&P 500 ETF options') }}</span></div>
+                    <div><b>SPY &amp; QQQ</b><span>{{ __('S&P 500 & Nasdaq-100') }}</span></div>
                     <div><b class="text-bull">{{ __('Real-time') }}</b><span>{{ __('Streaming options flow') }}</span></div>
                     <div><b>GEX</b><span>{{ __('Gamma walls & hedge shares') }}</span></div>
                 </div>
