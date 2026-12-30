@@ -27,6 +27,22 @@ if [ -n "$(git status --porcelain)" ]; then
     exit 1
 fi
 
+# Hai máy code trên hai nhánh riêng (may-windows, may-mac) và rsync --delete ghi đè cả server,
+# nên chỉ đẩy từ nhánh chính đã gộp và trùng GitHub. DRY=1 chỉ cảnh báo.
+BRANCH="phohoaviet-relaunch"
+refuse() {
+    echo "$1" >&2
+    [ -n "${DRY:-}" ] || exit 1
+}
+CURRENT="$(git rev-parse --abbrev-ref HEAD)"
+if [ "$CURRENT" != "$BRANCH" ]; then
+    refuse "Đang ở nhánh $CURRENT. Gộp vào $BRANCH rồi deploy từ $BRANCH."
+elif ! git fetch --quiet origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"; then
+    refuse "Không kiểm tra được GitHub nên chưa biết máy kia có code mới không."
+elif [ "$(git rev-parse HEAD)" != "$(git rev-parse "refs/remotes/origin/$BRANCH")" ]; then
+    refuse "$BRANCH trên máy này khác GitHub. Pull / push cho khớp rồi deploy."
+fi
+
 SOCK="/tmp/phv-deploy-$$"
 SSH="ssh -p $PORT -o ControlMaster=auto -o ControlPath=$SOCK -o ControlPersist=120"
 trap '$SSH -O exit "$HOST" 2>/dev/null || true' EXIT
